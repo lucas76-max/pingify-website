@@ -12,7 +12,7 @@
  * "DNS error: Cannot resolve: xyz"), so we detect them by content shape.
  */
 
-export const API_BASE = "https://lag-test.creatif-france.workers.dev";
+export const API_BASE = "https://pingify.creatif-france.workers.dev";
 
 export interface PingServer {
   id: number;
