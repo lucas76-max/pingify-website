@@ -1,6 +1,6 @@
 /**
  * Data layer for the Pingify backend:
- * https://lag-test.creatif-france.workers.dev
+ * https://pingify.creatif-france.workers.dev
  *
  * Endpoints (all plain GET, no token, CORS-open):
  * - GET /?action=list          → plain text, one server per line:

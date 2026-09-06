@@ -15,7 +15,7 @@ and average round-trip time.
 ## Endpoint
 
 ```
-GET https://lag-test.creatif-france.workers.dev/?server=<id>&url=<host>
+GET https://pingify.creatif-france.workers.dev/?server=<id>&url=<host>
 ```
 
 | Param    | Type             | Description                                          |
@@ -27,7 +27,7 @@ GET https://lag-test.creatif-france.workers.dev/?server=<id>&url=<host>
 ### Probe directory
 
 ```
-GET https://lag-test.creatif-france.workers.dev/?action=list
+GET https://pingify.creatif-france.workers.dev/?action=list
 ```
 
 One server per line: `13: Frankfurt, Germany — GÉANT`
@@ -35,7 +35,7 @@ One server per line: `13: Frankfurt, Germany — GÉANT`
 ### Example
 
 ```bash
-curl "https://lag-test.creatif-france.workers.dev/?server=13&url=one.one.one.one"
+curl "https://pingify.creatif-france.workers.dev/?server=13&url=one.one.one.one"
 ```
 
 ```json
