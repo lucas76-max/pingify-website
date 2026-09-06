@@ -335,7 +335,7 @@ function Pre({ children }: { children: string }) {
 /* ---------- Hero terminal mockup ---------- */
 
 const TERMINAL_LINES: Array<{ text: string; tone: "cmd" | "out" | "dim" | "ok" }> = [
-  { text: "$ curl \"https://lag-test.creatif-france.workers.dev/?server=13&url=one.one.one.one\"", tone: "cmd" },
+  { text: "$ curl \"https://pingify.creatif-france.workers.dev/?server=13&url=one.one.one.one\"", tone: "cmd" },
   { text: "{", tone: "out" },
   { text: '  "server": { "id": 13, "city": "Frankfurt", "country": "Germany" },', tone: "out" },
   { text: '  "target_input": "one.one.one.one",', tone: "out" },
