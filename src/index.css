@@ -1,0 +1,170 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-black font-sans text-white antialiased;
+  }
+
+  ::selection {
+    @apply bg-forest/40 text-white;
+  }
+}
+
+@layer components {
+  /* freebuff.ai-style dark panel card */
+  .fb-card {
+    @apply rounded-2xl border border-white/10 bg-white/[0.02];
+  }
+
+  .fb-panel {
+    @apply rounded-2xl border border-white/10 bg-panel shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)];
+  }
+
+  .section-label {
+    @apply font-mono text-[11px] uppercase tracking-[0.22em] text-white/35;
+  }
+}
+
+@layer utilities {
+  .radar-sweep {
+    animation: radar-spin 5s linear infinite;
+    transform-origin: center;
+  }
+
+  @keyframes radar-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .blip {
+    animation: blip-pulse 2.6s ease-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  @keyframes blip-pulse {
+    0% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    35% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.9);
+    }
+  }
+
+  /* ---------- Starfield (freebuff.ai-style hero) ---------- */
+  .lp-star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.85);
+    animation: star-twinkle 4s ease-in-out infinite;
+  }
+
+  .lp-shooting-star {
+    position: absolute;
+    height: 1px;
+    width: 110px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.9));
+    transform: rotate(28deg);
+    animation: shooting-star 6s ease-in infinite;
+  }
+
+  @keyframes star-twinkle {
+    0%,
+    100% {
+      opacity: 0.15;
+    }
+    50% {
+      opacity: 0.9;
+    }
+  }
+
+  @keyframes shooting-star {
+    0% {
+      transform: translateX(-40px) translateY(-20px) rotate(28deg);
+      opacity: 0;
+    }
+    3% {
+      opacity: 0.9;
+    }
+    18% {
+      transform: translateX(340px) translateY(170px) rotate(28deg);
+      opacity: 0;
+    }
+    100% {
+      transform: translateX(340px) translateY(170px) rotate(28deg);
+      opacity: 0;
+    }
+  }
+
+  /* ---------- Terminal ---------- */
+  .terminal-glow {
+    box-shadow:
+      0 0 0 1px rgba(84, 169, 103, 0.08),
+      0 30px 90px -30px rgba(84, 169, 103, 0.25);
+  }
+
+  .caret-blink {
+    animation: caret 1.1s steps(1) infinite;
+  }
+
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* ---------- Latency trace line ---------- */
+  .trace-line {
+    background: linear-gradient(
+      90deg,
+      rgba(84, 169, 103, 0) 0%,
+      rgba(84, 169, 103, 0.9) 50%,
+      rgba(84, 169, 103, 0) 100%
+    );
+    background-size: 200% 100%;
+    animation: trace-flow 2.2s linear infinite;
+  }
+
+  @keyframes trace-flow {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
+  .fade-up {
+    animation: fade-up 0.45s ease-out both;
+  }
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
