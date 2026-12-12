@@ -24,9 +24,41 @@ const EXAMPLES = ["one.one.one.one", "dns.google", "cloudflare.com", "github.com
 const MAX_PROBES = 10;
 
 /** Starting selection: Paris, Frankfurt, New York, Tokyo, São Paulo. */
-const DEFAULT_PROBES = [1, 13, 44, 49, 52];
-/** "World tour": one probe per continent. */
-const WORLD_TOUR = [1, 44, 52, 49, 47, 48, 51, 122];
+const DEFAULT_PROBES = [1, 13, 123, 134, 127];
+/**
+ * "World tour": one probe per continent. We look the probes up by city in the
+ * live list, so the chips always show a city and a country, never a bare id.
+ */
+const WORLD_TOUR_GROUPS = [
+  ["Paris", "Frankfurt", "London"], // Europe
+  ["Ashburn", "New York"], // North America
+  ["Sao Paulo"], // South America
+  ["Tokyo", "Singapore", "Mumbai"], // Asia
+  ["Sydney"], // Oceania
+];
+
+/** City names with the accents removed, so "São Paulo" matches "Sao Paulo". */
+function normalizeCity(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+/** First available probe in each continent group; empty when the list is unknown. */
+function worldTourIds(servers: PingServer[] | null): number[] {
+  if (!servers) return [];
+  const ids: number[] = [];
+  for (const cities of WORLD_TOUR_GROUPS) {
+    const server = cities
+      .map((city) => servers.find((s) => normalizeCity(s.city) === normalizeCity(city)))
+      .find((s): s is PingServer => Boolean(s));
+    if (server && !ids.includes(server.id)) ids.push(server.id);
+    if (ids.length >= MAX_PROBES) break;
+  }
+  return ids.slice(0, MAX_PROBES);
+}
 
 const STORAGE_KEY = "pingify.probes";
 const PARAM_TARGET = "target";
@@ -204,6 +236,8 @@ export default function LiveDemo() {
         setSelected((cur) => {
           const kept = cur.filter((id) => known.has(id));
           if (kept.length > 0) return kept;
+          const tour = worldTourIds(list);
+          if (tour.length > 0) return tour;
           const fallback = DEFAULT_PROBES.filter((id) => known.has(id));
           return fallback.length > 0 ? fallback : list.slice(0, 5).map((s) => s.id);
         });
@@ -240,6 +274,8 @@ export default function LiveDemo() {
   }, [pickerOpen]);
 
   const byId = useMemo(() => new Map((servers ?? []).map((s) => [s.id, s] as const)), [servers]);
+
+  const worldTour = useMemo(() => worldTourIds(servers), [servers]);
 
   const filtered = useMemo(() => {
     if (!servers) return [];
@@ -406,7 +442,7 @@ export default function LiveDemo() {
             ))}
             <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-3 py-1 font-mono text-[10.5px] text-ink-muted">
               <Gauge className="h-3.5 w-3.5 text-forest" />
-              60 requests / minute, that's the limit
+              240 requests / minute, that's the limit
             </span>
           </div>
 
@@ -430,9 +466,10 @@ export default function LiveDemo() {
                   </span>
                 </button>
                 <button
-                  onClick={() => setSelected(WORLD_TOUR.slice(0, MAX_PROBES))}
-                  title="One probe per continent"
-                  className="rounded-full border border-line bg-white/[0.04] px-3 py-1.5 font-mono text-[11px] text-ink-muted transition hover:border-forest/40 hover:text-forest"
+                  onClick={() => setSelected(worldTour)}
+                  disabled={worldTour.length === 0}
+                  title="One probe per continent: Paris, Ashburn, Sao Paulo, Tokyo, Sydney"
+                  className="rounded-full border border-line bg-white/[0.04] px-3 py-1.5 font-mono text-[11px] text-ink-muted transition hover:border-forest/40 hover:text-forest disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   World tour
                 </button>

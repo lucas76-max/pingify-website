@@ -5,7 +5,7 @@ let cache: Promise<PingServer[]> | null = null;
 /**
  * Load the probe directory once per page load. Concurrent callers (demo picker,
  * network section) share a single in-flight request — important because the API
- * is rate-limited to 60 requests per minute.
+ * is rate-limited to 240 requests per minute.
  */
 export function loadProbeServers(): Promise<PingServer[]> {
   if (!cache) {

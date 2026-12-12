@@ -293,7 +293,7 @@ export default function App() {
               <Gauge className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
               <span>
                 <span className="font-semibold text-amber-300">Fair use —</span> the API answers up
-                to <span className="font-mono text-amber-200">60 requests per minute</span>. A test
+                to <span className="font-mono text-amber-200">240 requests per minute</span>. A test
                 with 10 probes uses 10 of them, so go easy on the automation.
               </span>
             </div>

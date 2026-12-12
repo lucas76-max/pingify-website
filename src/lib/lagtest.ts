@@ -121,7 +121,7 @@ export async function pingFrom(serverId: number, target: string): Promise<PingRe
   }
   const text = await res.text();
   if (isRateLimitBody(text) || res.status === 429) {
-    throw new Error("Rate limit reached: 60 requests per minute. Wait a moment, then retry.");
+    throw new Error("Rate limit reached: 240 requests per minute. Wait a moment, then retry.");
   }
   if (isWorkerErrorBody(text)) {
     throw new Error(firstLine(text, "Ping failed."));

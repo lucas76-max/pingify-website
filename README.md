@@ -55,7 +55,7 @@ with `{` before parsing:
 
 ### Rate limit
 
-Requests are limited to **60 per minute**. A ping test from 10 probes counts as
+Requests are limited to **240 per minute**. A ping test from 10 probes counts as
 10 requests — keep automation polite.
 
 ## Site
