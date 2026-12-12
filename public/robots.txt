@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# Probe probes politely: 60 requests per minute.

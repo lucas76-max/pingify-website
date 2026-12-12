@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import CopyButton from "./components/CopyButton";
 import LiveDemo from "./components/LiveDemo";
 import Starfield from "./components/Starfield";
 import TerminalWindow from "./components/TerminalWindow";
@@ -13,6 +14,7 @@ const NAV_LINKS = [
 
 export default function App() {
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -20,6 +22,16 @@ export default function App() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // Escape closes the mobile menu.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   return (
     <div id="top" className="relative min-h-screen overflow-x-clip bg-black font-light text-white">
@@ -41,19 +53,65 @@ export default function App() {
               <a
                 key={l.href}
                 href={l.href}
-                className="text-sm text-white/60 transition hover:text-white"
+                className="text-sm text-white/70 transition hover:text-white"
               >
                 {l.label}
               </a>
             ))}
           </div>
-          <a
-            href="#demo"
-            className="rounded-lg border border-forest/40 bg-forest/10 px-4 py-2 text-sm font-medium text-forest-bright transition hover:bg-forest/20"
-          >
-            Get started
-          </a>
+          <div className="flex items-center gap-2">
+            <a
+              href="#demo"
+              className="rounded-lg border border-forest/40 bg-forest/10 px-4 py-2 text-sm font-medium text-forest-bright transition hover:bg-forest/20"
+            >
+              Get started
+            </a>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              aria-label={menuOpen ? "Close the menu" : "Open the menu"}
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-white/80 transition hover:border-forest/40 hover:text-forest-bright md:hidden"
+            >
+              <svg
+                className="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                {menuOpen ? (
+                  <path d="M6 6l12 12M18 6L6 18" />
+                ) : (
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                )}
+              </svg>
+            </button>
+          </div>
         </nav>
+
+        {menuOpen && (
+          <div
+            id="mobile-menu"
+            className="border-t border-white/[0.06] bg-black px-4 pb-4 pt-1 md:hidden"
+          >
+            <div className="flex flex-col">
+              {NAV_LINKS.map((l) => (
+                <a
+                  key={l.href}
+                  href={l.href}
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg py-3 text-sm text-white/80 transition hover:text-forest-bright"
+                >
+                  {l.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Hero */}
@@ -90,7 +148,7 @@ export default function App() {
                   Read the docs
                 </a>
               </div>
-              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs text-white/45">
+              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs text-white/60">
                 <span className="flex items-center gap-1.5">
                   <CheckIcon /> It stays free
                 </span>
@@ -104,8 +162,11 @@ export default function App() {
             </div>
 
             {/* Terminal mockup */}
-            <div className="hidden justify-center lg:flex">
+            <div className="hidden flex-col justify-center gap-3 lg:flex">
               <HeroTerminal />
+              <div className="flex justify-end">
+                <CopyButton text={TERMINAL_CURL} label="Copy command" />
+              </div>
             </div>
           </div>
         </div>
@@ -145,37 +206,31 @@ export default function App() {
               </span>
               <code className="font-mono text-sm">{API_BASE}/</code>
             </div>
-            <span className="hidden font-mono text-xs text-white/35 sm:block">application/json</span>
+            <span className="hidden font-mono text-xs text-white/55 sm:block">application/json</span>
           </div>
           <div className="space-y-4 p-5 sm:p-6">
             <div>
-              <p className="mb-2 font-mono text-[11px] uppercase tracking-wider text-white/40">
+              <p className="mb-2 font-mono text-[11px] uppercase tracking-wider text-white/55">
                 Request
               </p>
-              <Pre>
-                {`curl "${API_BASE}/?server=13&url=one.one.one.one"`}
-              </Pre>
+              <CodeTabs />
             </div>
             <div>
-              <p className="mb-2 font-mono text-[11px] uppercase tracking-wider text-white/40">
-                Response — 200 OK
-              </p>
-              <Pre>
-                {`{
-  "server": { "id": 13, "city": "Frankfurt", "country": "Germany", "provider": "GÉANT" },
-  "target_input": "one.one.one.one",
-  "resolved_ip": "1.0.0.1",
-  "avg_ms": 0.674
-}`}
-              </Pre>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-white/55">
+                  Response — 200 OK
+                </p>
+                <CopyButton text={EXAMPLE_RESPONSE} label="Copy JSON" />
+              </div>
+              <Pre>{EXAMPLE_RESPONSE}</Pre>
             </div>
             <div className="overflow-x-auto">
-              <p className="mb-2 font-mono text-[11px] uppercase tracking-wider text-white/40">
+              <p className="mb-2 font-mono text-[11px] uppercase tracking-wider text-white/55">
                 Query parameters
               </p>
               <table className="w-full min-w-[480px] text-left text-sm">
                 <thead>
-                  <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-white/40">
+                  <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-white/55">
                     <th className="py-2 pr-4 font-medium">Param</th>
                     <th className="py-2 pr-4 font-medium">Type</th>
                     <th className="py-2 font-medium">Description</th>
@@ -184,7 +239,7 @@ export default function App() {
                 <tbody className="text-white/70">
                   <tr className="border-b border-white/5">
                     <td className="py-2.5 pr-4 font-mono text-forest-bright">server</td>
-                    <td className="py-2.5 pr-4 font-mono text-xs text-white/40">int · required</td>
+                    <td className="py-2.5 pr-4 font-mono text-xs text-white/55">int · required</td>
                     <td className="py-2.5">
                       Probe server id — pick one from{" "}
                       <code className="font-mono text-xs text-forest-bright">?action=list</code>.
@@ -192,7 +247,7 @@ export default function App() {
                   </tr>
                   <tr className="border-b border-white/5">
                     <td className="py-2.5 pr-4 font-mono text-forest-bright">url</td>
-                    <td className="py-2.5 pr-4 font-mono text-xs text-white/40">string · required</td>
+                    <td className="py-2.5 pr-4 font-mono text-xs text-white/55">string · required</td>
                     <td className="py-2.5">
                       Hostname or IPv4 address to test (e.g.{" "}
                       <code className="font-mono text-xs">1.1.1.1</code>).
@@ -200,7 +255,7 @@ export default function App() {
                   </tr>
                   <tr>
                     <td className="py-2.5 pr-4 font-mono text-forest-bright">action</td>
-                    <td className="py-2.5 pr-4 font-mono text-xs text-white/40">
+                    <td className="py-2.5 pr-4 font-mono text-xs text-white/55">
                       string · optional
                     </td>
                     <td className="py-2.5">
@@ -280,10 +335,10 @@ export default function App() {
             <img src="/favicon.svg" alt="" className="h-6 w-6" />
             <span className="text-sm font-semibold">pingify.api</span>
           </div>
-          <p className="text-center font-mono text-xs text-white/35">
+          <p className="text-center font-mono text-xs text-white/55">
             Run on a community probe network · Made for the open internet
           </p>
-          <div className="flex gap-5 text-xs text-white/45">
+          <div className="flex gap-5 text-xs text-white/60">
             <a href="#demo" className="transition hover:text-white">
               Demo
             </a>
@@ -326,16 +381,101 @@ function Section({
 
 function Pre({ children }: { children: string }) {
   return (
-    <pre className="overflow-x-auto rounded-xl border border-white/10 bg-black/70 p-4 font-mono text-xs leading-relaxed text-white/75">
+    <pre className="overflow-x-auto rounded-xl border border-white/10 bg-black/70 p-4 font-mono text-xs leading-relaxed text-white/80">
       {children}
     </pre>
   );
 }
 
+const EXAMPLE_RESPONSE = `{
+  "server": { "id": 13, "city": "Frankfurt", "country": "Germany", "provider": "GÉANT" },
+  "target_input": "one.one.one.one",
+  "resolved_ip": "1.0.0.1",
+  "avg_ms": 0.674
+}`;
+
+const PING_URL = `${API_BASE}/?server=13&url=one.one.one.one`;
+
+const CODE_SAMPLES: Array<{ id: string; label: string; code: string }> = [
+  { id: "curl", label: "curl", code: `curl "${PING_URL}"` },
+  {
+    id: "js",
+    label: "JavaScript",
+    code: `const res = await fetch(
+  "${PING_URL}",
+);
+const data = await res.json();
+console.log(data.avg_ms); // 0.674`,
+  },
+  {
+    id: "python",
+    label: "Python",
+    code: `import requests
+
+r = requests.get(
+    "${API_BASE}/",
+    params={"server": 13, "url": "one.one.one.one"},
+    timeout=10,
+)
+print(r.json()["avg_ms"])  # 0.674`,
+  },
+  {
+    id: "go",
+    label: "Go",
+    code: `resp, err := http.Get(
+  "${PING_URL}",
+)
+if err != nil {
+  log.Fatal(err)
+}
+defer resp.Body.Close()
+// decode resp.Body into a struct`,
+  },
+];
+
+/** Request examples with a language picker and a copy button. */
+function CodeTabs() {
+  const [active, setActive] = useState(CODE_SAMPLES[0].id);
+  const sample = CODE_SAMPLES.find((s) => s.id === active) ?? CODE_SAMPLES[0];
+
+  return (
+    <div>
+      <div
+        role="tablist"
+        aria-label="Request examples"
+        className="mb-2 flex flex-wrap items-center gap-1.5"
+      >
+        {CODE_SAMPLES.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            role="tab"
+            aria-selected={active === s.id}
+            onClick={() => setActive(s.id)}
+            className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] transition ${
+              active === s.id
+                ? "border-forest/50 bg-forest/15 text-forest-bright"
+                : "border-white/10 bg-white/[0.03] text-white/70 hover:border-forest/40 hover:text-forest-bright"
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+        <span className="ml-auto">
+          <CopyButton text={sample.code} label="Copy" />
+        </span>
+      </div>
+      <Pre>{sample.code}</Pre>
+    </div>
+  );
+}
+
 /* ---------- Hero terminal mockup ---------- */
 
+const TERMINAL_CURL = `curl "${API_BASE}/?server=13&url=one.one.one.one"`;
+
 const TERMINAL_LINES: Array<{ text: string; tone: "cmd" | "out" | "dim" | "ok" }> = [
-  { text: "$ curl \"https://pingify.creatif-france.workers.dev/?server=13&url=one.one.one.one\"", tone: "cmd" },
+  { text: `$ ${TERMINAL_CURL}`, tone: "cmd" },
   { text: "{", tone: "out" },
   { text: '  "server": { "id": 13, "city": "Frankfurt", "country": "Germany" },', tone: "out" },
   { text: '  "target_input": "one.one.one.one",', tone: "out" },
@@ -358,7 +498,7 @@ function HeroTerminal() {
                 : l.tone === "ok"
                   ? "text-forest-bright"
                   : l.tone === "dim"
-                    ? "text-white/35"
+                    ? "text-white/55"
                     : "break-all text-white/70"
             }
           >
@@ -405,17 +545,17 @@ function NetworkSection() {
           <p className="font-mono text-4xl font-bold text-forest-bright">
             {servers ? servers.length : "—"}
           </p>
-          <p className="mt-1 text-sm text-white/50">probe servers</p>
+          <p className="mt-1 text-sm text-white/65">probe servers</p>
         </div>
         <div className="fb-card p-6 text-center">
           <p className="font-mono text-4xl font-bold text-forest-bright">
             {countries || "—"}
           </p>
-          <p className="mt-1 text-sm text-white/50">countries &amp; territories</p>
+          <p className="mt-1 text-sm text-white/65">countries &amp; territories</p>
         </div>
         <div className="fb-card p-6 text-center">
           <p className="font-mono text-4xl font-bold">{providers || "—"}</p>
-          <p className="mt-1 text-sm text-white/50">backbone networks</p>
+          <p className="mt-1 text-sm text-white/65">backbone networks</p>
         </div>
       </div>
 
@@ -442,7 +582,7 @@ function ServerTable({ servers }: { servers: PingServer[] }) {
   return (
     <div className="mt-6 fb-panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
-        <p className="font-mono text-xs uppercase tracking-wider text-white/40">
+        <p className="font-mono text-xs uppercase tracking-wider text-white/55">
           Probe directory — {filtered.length} of {servers.length}
         </p>
         <input
@@ -455,23 +595,30 @@ function ServerTable({ servers }: { servers: PingServer[] }) {
       </div>
       <div className="max-h-[420px] overflow-y-auto">
         <table className="w-full text-left text-sm">
+          <thead className="sr-only">
+            <tr>
+              <th scope="col">Probe id</th>
+              <th scope="col">City and country</th>
+              <th scope="col">Network</th>
+            </tr>
+          </thead>
           <tbody>
             {filtered.map((s) => (
               <tr key={s.id} className="border-b border-white/5 transition hover:bg-white/[0.03]">
-                <td className="py-2.5 pl-5 pr-4 font-mono text-xs text-white/35">{s.id}</td>
+                <td className="py-2.5 pl-5 pr-4 font-mono text-xs text-white/55">{s.id}</td>
                 <td className="py-2.5 pr-4">
                   <span className="mr-2">{flagFor(s.country)}</span>
                   <span className="text-white/85">{s.city}</span>
-                  <span className="text-white/40">, {s.country}</span>
+                  <span className="text-white/55">, {s.country}</span>
                 </td>
-                <td className="py-2.5 pr-5 text-right font-mono text-xs text-white/45">
+                <td className="py-2.5 pr-5 text-right font-mono text-xs text-white/60">
                   {s.provider}
                 </td>
               </tr>
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={3} className="px-5 py-8 text-center font-mono text-sm text-white/35">
+                <td colSpan={3} className="px-5 py-8 text-center font-mono text-sm text-white/55">
                   Nothing matches “{query}”.
                 </td>
               </tr>

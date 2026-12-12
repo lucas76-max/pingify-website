@@ -18,6 +18,12 @@
   ::selection {
     @apply bg-forest/40 text-white;
   }
+
+  /* Keyboard focus must stay visible on every control. */
+  :focus-visible {
+    outline: 2px solid theme("colors.forest.bright");
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
@@ -31,7 +37,22 @@
   }
 
   .section-label {
-    @apply font-mono text-[11px] uppercase tracking-[0.22em] text-white/35;
+    @apply font-mono text-[11px] uppercase tracking-[0.22em] text-white/60;
+  }
+}
+
+/* Respect the system "reduce motion" setting: no looping animation. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
 }
 

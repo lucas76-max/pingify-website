@@ -42,7 +42,7 @@ export default function SignalRadar({ locationCount }: { locationCount?: number 
       <div className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-forest-bright shadow-[0_0_24px_6px_rgba(84,169,103,0.55)]" />
       {locationCount !== undefined && (
         <div className="absolute inset-x-0 bottom-[6%] text-center">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/35">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/55">
             {locationCount} locations
           </p>
         </div>
