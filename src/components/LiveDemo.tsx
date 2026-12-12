@@ -9,11 +9,28 @@ import {
   type PingServer,
   type ResultPoint,
 } from "../lib/api";
-import { formatMs, latencyBadgeClass, latencyBarColor, latencyBarWidth } from "../lib/format";
+import {
+  formatMs,
+  formatPercent,
+  latencyBadgeClass,
+  latencyBarColor,
+  latencyBarWidth,
+  median,
+} from "../lib/format";
 import { StatChip } from "./StatChip";
+import CopyButton from "./CopyButton";
 
 const EXAMPLES = ["one.one.one.one", "dns.google", "cloudflare.com", "github.com"];
 const MAX_PROBES = 10;
+
+/** Starting selection: Paris, Frankfurt, New York, Tokyo, São Paulo. */
+const DEFAULT_PROBES = [1, 13, 44, 49, 52];
+/** "World tour": one probe per continent. */
+const WORLD_TOUR = [1, 44, 52, 49, 47, 48, 51, 122];
+
+const STORAGE_KEY = "pingify.probes";
+const PARAM_TARGET = "target";
+const PARAM_PROBES = "servers";
 
 type TestState =
   | { status: "idle" }
@@ -21,14 +38,77 @@ type TestState =
   | { status: "error"; message: string }
   | { status: "done"; run: PingRun };
 
+function readStoredProbes(): number[] | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    const ids = parsed
+      .filter((n): n is number => typeof n === "number" && Number.isInteger(n))
+      .slice(0, MAX_PROBES);
+    return ids.length > 0 ? ids : null;
+  } catch {
+    return null;
+  }
+}
+
+function probesFromParam(raw: string | null): number[] {
+  if (!raw) return [];
+  return raw
+    .split(",")
+    .map((v) => Number(v.trim()))
+    .filter((n) => Number.isInteger(n) && n > 0)
+    .slice(0, MAX_PROBES);
+}
+
+function initialTarget(): string {
+  const fromUrl = (new URLSearchParams(window.location.search).get(PARAM_TARGET) ?? "").trim();
+  return isValidTarget(fromUrl) ? fromUrl : "cloudflare.com";
+}
+
+function initialProbes(): number[] {
+  const fromUrl = probesFromParam(new URLSearchParams(window.location.search).get(PARAM_PROBES));
+  if (fromUrl.length > 0) return fromUrl;
+  return readStoredProbes() ?? DEFAULT_PROBES;
+}
+
+/** Keep the address bar in sync, so a test can be shared as a link. */
+function syncUrl(target: string, probes: number[]) {
+  const params = new URLSearchParams(window.location.search);
+  params.set(PARAM_TARGET, target);
+  params.set(PARAM_PROBES, probes.join(","));
+  window.history.replaceState(
+    null,
+    "",
+    `${window.location.pathname}?${params.toString()}${window.location.hash}`,
+  );
+}
+
 function Row({ p, index }: { p: ResultPoint; index: number }) {
   const failed = p.avgMs === null;
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-line/80 bg-white/[0.03] px-3.5 py-3 transition hover:border-forest/30">
-      <span className="w-5 text-center text-[15px] leading-none">{p.flag || "🌐"}</span>
+    <li
+      title={
+        failed
+          ? (p.error ?? "No response from this probe.")
+          : `Resolved IP: ${p.resolvedIp || "unknown"}`
+      }
+      className="flex items-center gap-3 rounded-xl border border-line/80 bg-white/[0.03] px-3.5 py-3 transition hover:border-forest/30"
+    >
+      <span aria-hidden="true" className="w-5 text-center text-[15px] leading-none">
+        {p.flag || "🌐"}
+      </span>
       <div className="min-w-0 flex-1 sm:w-[190px] sm:flex-none">
         <p className="truncate text-[13px] font-medium text-ink">{p.location}</p>
-        <p className="truncate font-mono text-[10px] text-ink-muted">{p.provider}</p>
+        {failed ? (
+          <p className="truncate font-mono text-[10px] text-rose-300">{p.error ?? "No response"}</p>
+        ) : (
+          <p className="truncate font-mono text-[10px] text-ink-muted">
+            {p.provider}
+            {p.resolvedIp ? <span className="text-ink-soft"> · {p.resolvedIp}</span> : null}
+          </p>
+        )}
       </div>
       <div className="relative hidden h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.07] sm:block">
         {!failed && (
@@ -51,6 +131,31 @@ function Row({ p, index }: { p: ResultPoint; index: number }) {
   );
 }
 
+function Toggle({
+  pressed,
+  onClick,
+  label,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={pressed}
+      className={`rounded-full border px-3 py-1 font-mono text-[11px] transition ${
+        pressed
+          ? "border-forest/50 bg-forest/10 text-forest"
+          : "border-line bg-white/[0.04] text-ink-muted hover:border-forest/40 hover:text-forest"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
 function EmptyState() {
   return (
     <div className="relative overflow-hidden rounded-2xl border border-dashed border-line bg-white/[0.02] px-6 py-14 text-center">
@@ -63,14 +168,15 @@ function EmptyState() {
       </div>
       <p className="relative mt-4 text-[14px] font-medium text-ink">Ready when you are</p>
       <p className="relative mx-auto mt-1 max-w-xs text-[13px] text-ink-soft">
-        Pick a few probes, type a target, then hit Ping. Results show up here in a second.
+        Five probes are picked for you. Type a target, then hit Ping. Results show up here in a
+        second.
       </p>
     </div>
   );
 }
 
 export default function LiveDemo() {
-  const [target, setTarget] = useState("cloudflare.com");
+  const [target, setTarget] = useState(initialTarget);
   const [state, setState] = useState<TestState>({ status: "idle" });
 
   const [servers, setServers] = useState<PingServer[] | null>(null);
@@ -78,13 +184,29 @@ export default function LiveDemo() {
   const [loadingServers, setLoadingServers] = useState(true);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<number[]>([]);
+  const [selected, setSelected] = useState<number[]>(initialProbes);
+
+  // Results: sorting, failure filter, shareable link.
+  const [sortByLatency, setSortByLatency] = useState(false);
+  const [hideFailures, setHideFailures] = useState(false);
+  const [shareHref, setShareHref] = useState<string | null>(() =>
+    window.location.search ? window.location.href : null,
+  );
 
   useEffect(() => {
     let cancelled = false;
     loadProbeServers()
       .then((list) => {
-        if (!cancelled) setServers(list);
+        if (cancelled) return;
+        setServers(list);
+        // Drop ids the network no longer knows; fall back to a spread of probes.
+        const known = new Set(list.map((s) => s.id));
+        setSelected((cur) => {
+          const kept = cur.filter((id) => known.has(id));
+          if (kept.length > 0) return kept;
+          const fallback = DEFAULT_PROBES.filter((id) => known.has(id));
+          return fallback.length > 0 ? fallback : list.slice(0, 5).map((s) => s.id);
+        });
       })
       .catch((e) => {
         if (!cancelled)
@@ -98,10 +220,26 @@ export default function LiveDemo() {
     };
   }, []);
 
-  const byId = useMemo(
-    () => new Map((servers ?? []).map((s) => [s.id, s] as const)),
-    [servers],
-  );
+  // Remember the probe selection between visits.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(selected));
+    } catch {
+      // Private mode or a full quota: the picker still works for this visit.
+    }
+  }, [selected]);
+
+  // Escape closes the probe list.
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPickerOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pickerOpen]);
+
+  const byId = useMemo(() => new Map((servers ?? []).map((s) => [s.id, s] as const)), [servers]);
 
   const filtered = useMemo(() => {
     if (!servers) return [];
@@ -132,6 +270,7 @@ export default function LiveDemo() {
       return;
     }
     setState({ status: "loading" });
+    syncUrl(t, selected);
     try {
       const settled = await pingMany(selected, t);
       const points: ResultPoint[] = settled.map((r, i) => {
@@ -152,11 +291,13 @@ export default function LiveDemo() {
           flag,
           location,
           provider,
+          resolvedIp: r.value.resolvedIp,
           avgMs: r.value.avgMs,
           error: r.value.avgMs === null ? "No response" : undefined,
         };
       });
       setState({ status: "done", run: { target: t, points } });
+      setShareHref(window.location.href);
     } catch (err) {
       setState({
         status: "error",
@@ -174,12 +315,27 @@ export default function LiveDemo() {
       best: Math.min(...avgs),
       worst: Math.max(...avgs),
       avg: avgs.reduce((a, b) => a + b, 0) / avgs.length,
+      mid: median(avgs),
       probes: state.run.points.length,
+      answered: ok.length,
+      reach: (ok.length / state.run.points.length) * 100,
     };
   }, [state]);
 
+  const visiblePoints = useMemo(() => {
+    if (state.status !== "done") return [];
+    let points = state.run.points;
+    if (hideFailures) points = points.filter((p) => p.avgMs !== null);
+    if (sortByLatency) {
+      points = [...points].sort((a, b) => (a.avgMs ?? Infinity) - (b.avgMs ?? Infinity));
+    }
+    return points;
+  }, [state, hideFailures, sortByLatency]);
+
   const loading = state.status === "loading";
   const atLimit = selected.length >= MAX_PROBES;
+  const failedCount =
+    state.status === "done" ? state.run.points.filter((p) => p.avgMs === null).length : 0;
 
   return (
     <section id="demo" className="scroll-mt-24 px-5 py-16 sm:px-8 sm:py-20">
@@ -257,21 +413,30 @@ export default function LiveDemo() {
           {/* Probe picker */}
           <div className="mt-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                onClick={() => setPickerOpen((o) => !o)}
-                aria-expanded={pickerOpen}
-                className="inline-flex items-center gap-2 rounded-full border border-line bg-white/[0.04] px-4 py-2 text-[13px] font-medium text-ink transition hover:border-forest/40 hover:text-forest"
-              >
-                <Search className="h-3.5 w-3.5" />
-                {pickerOpen ? "Hide the list" : "Pick your probes"}
-                <span
-                  className={`rounded-full px-2 py-0.5 font-mono text-[10.5px] font-semibold ${
-                    atLimit ? "bg-amber-400/15 text-amber-300" : "bg-forest/15 text-forest"
-                  }`}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => setPickerOpen((o) => !o)}
+                  aria-expanded={pickerOpen}
+                  className="inline-flex items-center gap-2 rounded-full border border-line bg-white/[0.04] px-4 py-2 text-[13px] font-medium text-ink transition hover:border-forest/40 hover:text-forest"
                 >
-                  {selected.length}/{MAX_PROBES}
-                </span>
-              </button>
+                  <Search className="h-3.5 w-3.5" />
+                  {pickerOpen ? "Hide the list" : "Pick your probes"}
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[10.5px] font-semibold ${
+                      atLimit ? "bg-amber-400/15 text-amber-300" : "bg-forest/15 text-forest"
+                    }`}
+                  >
+                    {selected.length}/{MAX_PROBES}
+                  </span>
+                </button>
+                <button
+                  onClick={() => setSelected(WORLD_TOUR.slice(0, MAX_PROBES))}
+                  title="One probe per continent"
+                  className="rounded-full border border-line bg-white/[0.04] px-3 py-1.5 font-mono text-[11px] text-ink-muted transition hover:border-forest/40 hover:text-forest"
+                >
+                  World tour
+                </button>
+              </div>
               {selected.length > 0 && (
                 <button
                   onClick={() => setSelected([])}
@@ -410,31 +575,65 @@ export default function LiveDemo() {
             )}
 
             {state.status === "error" && (
-              <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-5 font-mono text-[12.5px] text-rose-300">
+              <div
+                role="alert"
+                className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-5 font-mono text-[12.5px] text-rose-300"
+              >
                 {state.message}
               </div>
             )}
 
             {state.status === "done" && (
               <div className="fade-up">
-                {stats && (
-                  <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    <StatChip
-                      label="Global avg"
-                      value={formatMs(stats.avg)}
-                      tone="text-forest"
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
+                    {state.run.target} · showing {visiblePoints.length} of{" "}
+                    {state.run.points.length} probes
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Toggle
+                      pressed={sortByLatency}
+                      onClick={() => setSortByLatency((v) => !v)}
+                      label="Fastest first"
                     />
+                    <Toggle
+                      pressed={hideFailures}
+                      onClick={() => setHideFailures((v) => !v)}
+                      label="Hide failures"
+                    />
+                    {shareHref && <CopyButton text={shareHref} label="Copy link" />}
+                  </div>
+                </div>
+
+                {stats && (
+                  <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                    <StatChip label="Global avg" value={formatMs(stats.avg)} tone="text-forest" />
+                    <StatChip label="Median" value={formatMs(stats.mid)} />
                     <StatChip label="Best" value={formatMs(stats.best)} />
                     <StatChip label="Worst" value={formatMs(stats.worst)} tone="text-amber-300" />
                     <StatChip label="Probes" value={String(stats.probes)} tone="text-ink-soft" />
+                    <StatChip
+                      label="Answered"
+                      value={`${stats.answered} · ${formatPercent(stats.reach)}`}
+                      tone={
+                        stats.answered === stats.probes ? "text-forest" : "text-rose-300"
+                      }
+                    />
                   </div>
                 )}
 
-                <ul className="space-y-2">
-                  {state.run.points.map((p, i) => (
-                    <Row key={`${p.location}-${i}`} p={p} index={i} />
-                  ))}
-                </ul>
+                {visiblePoints.length === 0 ? (
+                  <p className="rounded-2xl border border-line bg-white/[0.03] p-5 font-mono text-[12.5px] text-ink-soft">
+                    Every probe failed{failedCount > 0 ? ` (${failedCount})` : ""}. Turn off “Hide
+                    failures” to see the messages.
+                  </p>
+                ) : (
+                  <ul className="space-y-2">
+                    {visiblePoints.map((p, i) => (
+                      <Row key={`${p.location}-${i}`} p={p} index={i} />
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
           </div>

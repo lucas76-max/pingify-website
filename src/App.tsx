@@ -5,11 +5,14 @@ import {
   Code2,
   Gauge,
   Globe2,
+  Menu,
   Route,
   ShieldCheck,
   Tag,
+  X,
   Zap,
 } from "lucide-react";
+import CopyButton from "./components/CopyButton";
 import LiveDemo from "./components/LiveDemo";
 import { API_BASE, flagFor, loadProbeServers, type PingServer } from "./lib/api";
 
@@ -22,6 +25,7 @@ const NAV_LINKS = [
 
 export default function App() {
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -29,6 +33,16 @@ export default function App() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // Escape closes the mobile menu.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   return (
     <div id="top" className="min-h-screen overflow-x-clip bg-paper text-ink">
@@ -57,11 +71,43 @@ export default function App() {
             ))}
           </div>
 
-          <a href="#demo" className="btn-primary h-10 px-4 text-[13px]">
-            Try it free
-            <ArrowRight className="h-4 w-4" />
-          </a>
+          <div className="flex items-center gap-2">
+            <a href="#demo" className="btn-primary h-10 px-4 text-[13px]">
+              Try it free
+              <ArrowRight className="h-4 w-4" />
+            </a>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              aria-label={menuOpen ? "Close the menu" : "Open the menu"}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink-soft transition hover:border-forest/40 hover:text-forest md:hidden"
+            >
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </nav>
+
+        {menuOpen && (
+          <div
+            id="mobile-menu"
+            className="border-t border-line bg-paper px-5 pb-4 pt-1 md:hidden"
+          >
+            <div className="flex flex-col">
+              {NAV_LINKS.map((l) => (
+                <a
+                  key={l.href}
+                  href={l.href}
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-xl py-3 text-sm text-ink-soft transition hover:text-forest"
+                >
+                  {l.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Hero */}
@@ -71,7 +117,7 @@ export default function App() {
           className="pointer-events-none absolute inset-x-0 -top-64 h-[720px] bg-[radial-gradient(50%_50%_at_50%_35%,rgba(76,167,113,0.16),transparent_70%)]"
         />
 
-        <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-16 sm:px-8 sm:pt-20">
+        <div className="relative mx-auto max-w-6xl px-5 pb-12 pt-16 sm:px-8 sm:pb-16 sm:pt-20">
           <div className="mx-auto max-w-3xl text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[12px] font-medium text-ink-soft">
               <span className="h-1.5 w-1.5 rounded-full bg-forest pulse-dot" />
@@ -107,8 +153,6 @@ export default function App() {
               <span>JSON back</span>
             </div>
           </div>
-
-          <HeroPreview />
         </div>
       </section>
 
@@ -162,20 +206,16 @@ export default function App() {
               <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">
                 Request
               </p>
-              <Code>{`curl "${API_BASE}/?server=13&url=one.one.one.one"`}</Code>
+              <CodeTabs />
             </div>
             <div>
-              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">
-                Response — 200 OK
-              </p>
-              <Code>
-                {`{
-  "server": { "id": 13, "city": "Frankfurt", "country": "Germany", "provider": "GÉANT" },
-  "target_input": "one.one.one.one",
-  "resolved_ip": "1.0.0.1",
-  "avg_ms": 0.674
-}`}
-              </Code>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">
+                  Response — 200 OK
+                </p>
+                <CopyButton text={EXAMPLE_RESPONSE} label="Copy JSON" />
+              </div>
+              <Code>{EXAMPLE_RESPONSE}</Code>
             </div>
 
             <div className="overflow-x-auto">
@@ -369,81 +409,87 @@ function Code({ children }: { children: string }) {
   );
 }
 
-/* ---------- Hero product preview ---------- */
+/* ---------- Request examples ---------- */
 
-const PREVIEW_ROWS: Array<{
-  city: string;
-  country: string;
-  provider: string;
-  ms: string;
-  width: number;
-}> = [
-  { city: "Frankfurt", country: "Germany", provider: "GÉANT", ms: "8.2 ms", width: 14 },
-  { city: "Amsterdam", country: "Netherlands", provider: "AMS-IX", ms: "12.6 ms", width: 20 },
-  { city: "London", country: "United Kingdom", provider: "GÉANT", ms: "19.4 ms", width: 27 },
-  { city: "Ashburn", country: "United States", provider: "GCore", ms: "84.1 ms", width: 58 },
-  { city: "Singapore", country: "Singapore", provider: "GCore", ms: "168 ms", width: 78 },
+const EXAMPLE_RESPONSE = `{
+  "server": { "id": 13, "city": "Frankfurt", "country": "Germany", "provider": "GÉANT" },
+  "target_input": "one.one.one.one",
+  "resolved_ip": "1.0.0.1",
+  "avg_ms": 0.674
+}`;
+
+const PING_URL = `${API_BASE}/?server=13&url=one.one.one.one`;
+
+const CODE_SAMPLES: Array<{ id: string; label: string; code: string }> = [
+  { id: "curl", label: "curl", code: `curl "${PING_URL}"` },
+  {
+    id: "js",
+    label: "JavaScript",
+    code: `const res = await fetch(
+  "${PING_URL}",
+);
+const data = await res.json();
+console.log(data.avg_ms); // 0.674`,
+  },
+  {
+    id: "python",
+    label: "Python",
+    code: `import requests
+
+r = requests.get(
+    "${API_BASE}/",
+    params={"server": 13, "url": "one.one.one.one"},
+    timeout=10,
+)
+print(r.json()["avg_ms"])  # 0.674`,
+  },
+  {
+    id: "go",
+    label: "Go",
+    code: `resp, err := http.Get(
+  "${PING_URL}",
+)
+if err != nil {
+  log.Fatal(err)
+}
+defer resp.Body.Close()
+// decode resp.Body into a struct`,
+  },
 ];
 
-function HeroPreview() {
+/** Request examples with a language picker and a copy button. */
+function CodeTabs() {
+  const [active, setActive] = useState(CODE_SAMPLES[0].id);
+  const sample = CODE_SAMPLES.find((s) => s.id === active) ?? CODE_SAMPLES[0];
+
   return (
-    <div className="relative mx-auto mt-14 max-w-3xl sm:mt-16">
+    <div>
       <div
-        aria-hidden="true"
-        className="absolute -inset-x-6 bottom-4 top-10 rounded-[36px] bg-forest/10 blur-2xl"
-      />
-      <div className="relative rounded-[26px] border border-line bg-surface p-2 shadow-panel">
-        <div className="rounded-[20px] bg-white/[0.02] p-4 sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex h-11 flex-1 items-center gap-2.5 rounded-xl border border-line bg-surface2 px-3.5">
-              <Globe2 className="h-4 w-4 shrink-0 text-ink-muted" />
-              <span className="truncate font-mono text-[13px] text-ink">cloudflare.com</span>
-            </div>
-            <span className="btn-primary h-11 px-5 text-[13px]">
-              <Zap className="h-3.5 w-3.5" />
-              Ping
-            </span>
-          </div>
-
-          <div className="mt-4 space-y-1.5">
-            {PREVIEW_ROWS.map((r, i) => (
-              <div
-                key={r.city}
-                className="flex items-center gap-3 rounded-xl bg-surface2 px-3.5 py-2.5 ring-1 ring-line/70"
-              >
-                <span className="w-5 text-center text-[15px] leading-none">
-                  {flagFor(r.country)}
-                </span>
-                <div className="w-[136px] shrink-0 sm:w-[184px]">
-                  <p className="truncate text-[13px] font-medium text-ink">{r.city}</p>
-                  <p className="truncate font-mono text-[10px] text-ink-muted">{r.provider}</p>
-                </div>
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
-                  <div
-                    className="bar-grow h-full rounded-full bg-forest-bright"
-                    style={{ width: `${r.width}%`, animationDelay: `${120 + i * 90}ms` }}
-                  />
-                </div>
-                <span className="w-[62px] shrink-0 text-right font-mono text-[11px] font-medium text-ink-soft">
-                  {r.ms}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-forest/10 px-3.5 py-2.5 font-mono text-[11px] text-forest">
-            <span>global avg 58.5 ms</span>
-            <span className="h-3 w-px bg-forest/20" />
-            <span>best 8.2 ms</span>
-            <span className="h-3 w-px bg-forest/20" />
-            <span>5 probes</span>
-            <span className="ml-auto hidden items-center gap-1.5 text-ink-muted sm:flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-forest" />
-              live result
-            </span>
-          </div>
-        </div>
+        role="tablist"
+        aria-label="Request examples"
+        className="mb-2 flex flex-wrap items-center gap-1.5"
+      >
+        {CODE_SAMPLES.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            role="tab"
+            aria-selected={active === s.id}
+            onClick={() => setActive(s.id)}
+            className={`rounded-full border px-3 py-1 font-mono text-[11px] transition ${
+              active === s.id
+                ? "border-forest/50 bg-forest/10 text-forest"
+                : "border-line bg-white/[0.04] text-ink-muted hover:border-forest/40 hover:text-forest"
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+        <span className="ml-auto">
+          <CopyButton text={sample.code} label="Copy" />
+        </span>
       </div>
+      <Code>{sample.code}</Code>
     </div>
   );
 }

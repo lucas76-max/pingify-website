@@ -35,10 +35,27 @@ export function pingUrl(serverId: number, target: string): string {
   return `${API_BASE}/?server=${serverId}&url=${encodeURIComponent(target)}`;
 }
 
+/** Rate-limit bodies can be worded differently by the worker or CORS layer. */
+const RATE_LIMIT_HINTS = [
+  "rate limit",
+  "ratelimit",
+  "too many",
+  "limit reached",
+  "limit exceeded",
+  "over limit",
+  "quota",
+];
+
+export function isRateLimitBody(text: string): boolean {
+  const t = text.trimStart().toLowerCase();
+  return RATE_LIMIT_HINTS.some((hint) => t.includes(hint));
+}
+
 /** Plain-text worker error bodies (the worker answers errors with HTTP 200). */
 export function isWorkerErrorBody(text: string): boolean {
   const t = text.trimStart().toLowerCase();
   if (t.startsWith("{")) return false;
+  if (isRateLimitBody(t)) return true;
   return (
     t.startsWith("unknown server") ||
     t.startsWith("dns error") ||
@@ -46,8 +63,17 @@ export function isWorkerErrorBody(text: string): boolean {
     t.startsWith("missing") ||
     t.startsWith("invalid") ||
     t.startsWith("error") ||
-    t.startsWith("timeout")
+    t.startsWith("timeout") ||
+    t.startsWith("limit") ||
+    t.startsWith("rate")
   );
+}
+
+/** First line of a plain-text body, trimmed and capitalised. */
+function firstLine(text: string, fallback: string): string {
+  const line = (text.trim().split("\n")[0] ?? "").trim();
+  if (!line) return fallback;
+  return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
 /** Parse the plain-text server list into structured entries. */
@@ -94,15 +120,18 @@ export async function pingFrom(serverId: number, target: string): Promise<PingRe
     throw new Error("Network error — could not reach the probe network.");
   }
   const text = await res.text();
+  if (isRateLimitBody(text) || res.status === 429) {
+    throw new Error("Rate limit reached: 60 requests per minute. Wait a moment, then retry.");
+  }
   if (isWorkerErrorBody(text)) {
-    const msg = (text.trim().split("\n")[0] ?? "Ping failed.").trim();
-    throw new Error(msg.charAt(0).toUpperCase() + msg.slice(1));
+    throw new Error(firstLine(text, "Ping failed."));
   }
   let data: unknown;
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error("Unexpected response from the probe network.");
+    // Not JSON: show what the network said instead of a generic message.
+    throw new Error(firstLine(text, "Unexpected response from the probe network."));
   }
   const d = data as {
     server?: { id?: number; city?: string; country?: string; provider?: string };
@@ -142,6 +171,8 @@ export interface ResultPoint {
   flag: string;
   location: string;
   provider: string;
+  /** IP the probe resolved for the target, when the worker reports it. */
+  resolvedIp?: string;
   avgMs: number | null;
   error?: string;
 }

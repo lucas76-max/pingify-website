@@ -25,6 +25,17 @@
   ::selection {
     @apply bg-forest/35 text-ink;
   }
+
+  /* A visible ring for keyboard users on every control. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-forest/60 ring-offset-2 ring-offset-paper;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
 }
 
 @layer components {
