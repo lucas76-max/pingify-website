@@ -20,13 +20,13 @@ export function latencyTone(avg: number | null | undefined): "fast" | "ok" | "sl
 export function latencyBadgeClass(avg: number | null | undefined): string {
   switch (latencyTone(avg)) {
     case "fast":
-      return "border-forest/40 bg-forest/10 text-forest-bright";
+      return "border-forest/35 bg-forest/10 text-forest-bright";
     case "ok":
-      return "border-amber-400/40 bg-amber-400/10 text-amber-300";
+      return "border-amber-400/30 bg-amber-400/10 text-amber-300";
     case "slow":
-      return "border-orange-400/40 bg-orange-400/10 text-orange-300";
+      return "border-orange-400/30 bg-orange-400/10 text-orange-300";
     default:
-      return "border-rose-500/40 bg-rose-500/10 text-rose-400";
+      return "border-rose-400/30 bg-rose-400/10 text-rose-300";
   }
 }
 
@@ -48,6 +48,6 @@ export function latencyBarColor(avg: number | null | undefined): string {
     case "slow":
       return "bg-orange-400";
     default:
-      return "bg-rose-500";
+      return "bg-rose-400";
   }
 }

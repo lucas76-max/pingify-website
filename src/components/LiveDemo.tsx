@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Check, Gauge, Globe2, Search, X, Zap } from "lucide-react";
 import {
   flagFor,
   loadProbeServers,
@@ -9,7 +10,6 @@ import {
   type ResultPoint,
 } from "../lib/api";
 import { formatMs, latencyBadgeClass, latencyBarColor, latencyBarWidth } from "../lib/format";
-import SignalRadar from "./SignalRadar";
 import { StatChip } from "./StatChip";
 
 const EXAMPLES = ["one.one.one.one", "dns.google", "cloudflare.com", "github.com"];
@@ -21,25 +21,29 @@ type TestState =
   | { status: "error"; message: string }
   | { status: "done"; run: PingRun };
 
-function Row({ p }: { p: ResultPoint }) {
+function Row({ p, index }: { p: ResultPoint; index: number }) {
   const failed = p.avgMs === null;
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-4 py-2.5 transition hover:border-forest/25">
-      <span className="w-6 text-center text-base leading-none">{p.flag || "🌐"}</span>
-      <div className="w-40 min-w-0 shrink-0 sm:w-48">
-        <p className="truncate text-[13px] font-medium text-white">{p.location}</p>
-        <p className="truncate font-mono text-[10px] text-white/35">{p.provider}</p>
+    <li className="flex items-center gap-3 rounded-xl border border-line/80 bg-white/[0.03] px-3.5 py-3 transition hover:border-forest/30">
+      <span className="w-5 text-center text-[15px] leading-none">{p.flag || "🌐"}</span>
+      <div className="min-w-0 flex-1 sm:w-[190px] sm:flex-none">
+        <p className="truncate text-[13px] font-medium text-ink">{p.location}</p>
+        <p className="truncate font-mono text-[10px] text-ink-muted">{p.provider}</p>
       </div>
-      <div className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
+      <div className="relative hidden h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.07] sm:block">
         {!failed && (
           <div
             className={`absolute inset-y-0 left-0 rounded-full ${latencyBarColor(p.avgMs)}`}
-            style={{ width: `${latencyBarWidth(p.avgMs)}%` }}
+            style={{
+              width: `${latencyBarWidth(p.avgMs)}%`,
+              animation: `bar-grow 0.7s cubic-bezier(0.22,1,0.36,1) both`,
+              animationDelay: `${index * 70}ms`,
+            }}
           />
         )}
       </div>
       <span
-        className={`w-[86px] shrink-0 rounded-lg border px-2 py-1 text-center font-mono text-[11px] font-semibold ${latencyBadgeClass(p.avgMs)}`}
+        className={`w-[74px] shrink-0 rounded-lg border px-2 py-1 text-center font-mono text-[11px] font-semibold ${latencyBadgeClass(p.avgMs)}`}
       >
         {failed ? (p.error ? "error" : "timeout") : formatMs(p.avgMs)}
       </span>
@@ -47,11 +51,28 @@ function Row({ p }: { p: ResultPoint }) {
   );
 }
 
+function EmptyState() {
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-dashed border-line bg-white/[0.02] px-6 py-14 text-center">
+      <div
+        aria-hidden="true"
+        className="absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(47,125,79,0.10),transparent_70%)]"
+      />
+      <div className="relative mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface2 text-forest">
+        <Globe2 className="h-5 w-5" />
+      </div>
+      <p className="relative mt-4 text-[14px] font-medium text-ink">Ready when you are</p>
+      <p className="relative mx-auto mt-1 max-w-xs text-[13px] text-ink-soft">
+        Pick a few probes, type a target, then hit Ping. Results show up here in a second.
+      </p>
+    </div>
+  );
+}
+
 export default function LiveDemo() {
   const [target, setTarget] = useState("cloudflare.com");
   const [state, setState] = useState<TestState>({ status: "idle" });
 
-  // Probe picker — the directory auto-loads on mount (shared, cached request).
   const [servers, setServers] = useState<PingServer[] | null>(null);
   const [serversError, setServersError] = useState<string | null>(null);
   const [loadingServers, setLoadingServers] = useState(true);
@@ -86,26 +107,24 @@ export default function LiveDemo() {
     if (!servers) return [];
     const q = query.trim().toLowerCase();
     if (!q) return servers;
-    return servers.filter((s) =>
-      `${s.city} ${s.country} ${s.provider}`.toLowerCase().includes(q),
-    );
+    return servers.filter((s) => `${s.city} ${s.country} ${s.provider}`.toLowerCase().includes(q));
   }, [servers, query]);
 
-  const toggle = useCallback(
-    (id: number) => {
-      setSelected((cur) => {
-        if (cur.includes(id)) return cur.filter((x) => x !== id);
-        if (cur.length >= MAX_PROBES) return cur;
-        return [...cur, id];
-      });
-    },
-    [],
-  );
+  const toggle = useCallback((id: number) => {
+    setSelected((cur) => {
+      if (cur.includes(id)) return cur.filter((x) => x !== id);
+      if (cur.length >= MAX_PROBES) return cur;
+      return [...cur, id];
+    });
+  }, []);
 
   const runTest = useCallback(async () => {
     const t = target.trim();
     if (!isValidTarget(t)) {
-      setState({ status: "error", message: "That doesn't look like a domain name or an IPv4 address." });
+      setState({
+        status: "error",
+        message: "That doesn't look like a domain name or an IPv4 address.",
+      });
       return;
     }
     if (selected.length === 0) {
@@ -163,27 +182,25 @@ export default function LiveDemo() {
   const atLimit = selected.length >= MAX_PROBES;
 
   return (
-    <section id="demo" className="relative z-10 scroll-mt-24 px-4 py-20 sm:px-6">
-      <div className="mx-auto max-w-4xl">
-        <p className="section-label">Live demo</p>
-        <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-          Try it right now, right here
-        </h2>
+    <section id="demo" className="scroll-mt-24 px-5 py-16 sm:px-8 sm:py-20">
+      <div className="mx-auto max-w-6xl">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow">Live demo</p>
+            <h2 className="mt-3 text-[30px] leading-[1.1] sm:text-[40px]">
+              Try it right now, right here
+            </h2>
+          </div>
+          <p className="max-w-xs text-[13px] leading-relaxed text-ink-soft">
+            Ten probes per test, real ICMP, real numbers. Nothing to sign up for.
+          </p>
+        </div>
 
-        <div className="mt-8 fb-panel p-5 sm:p-7">
-          {/* Target input row */}
-          <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="panel mt-8 p-4 sm:p-6">
+          {/* Target */}
+          <div className="flex flex-col gap-2.5 sm:flex-row">
             <div className="relative flex-1">
-              <svg
-                className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-white/35"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
-              </svg>
+              <Globe2 className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-muted" />
               <input
                 value={target}
                 onChange={(e) => setTarget(e.target.value)}
@@ -193,43 +210,46 @@ export default function LiveDemo() {
                 placeholder="domain.com or 1.1.1.1"
                 spellCheck={false}
                 autoComplete="off"
-                className="h-[52px] w-full rounded-xl border border-white/10 bg-black/60 pl-12 pr-4 font-mono text-sm text-white placeholder:text-white/25 outline-none transition focus:border-forest/60 focus:ring-2 focus:ring-forest/20 sm:text-base"
+                aria-label="Target host"
+                className="field h-[52px] pl-12 pr-4 font-mono text-[14px]"
               />
             </div>
             <button
               onClick={runTest}
               disabled={loading || !target.trim() || selected.length === 0}
               title={selected.length === 0 ? "Pick at least one probe first" : undefined}
-              className="inline-flex h-[52px] items-center justify-center gap-2 rounded-xl bg-forest px-7 font-semibold text-black transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-primary h-[52px] px-6 text-[14px] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? (
                 <>
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/30 border-t-black" />
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                   Pinging…
                 </>
               ) : (
                 <>
-                  <ZapIcon />
+                  <Zap className="h-4 w-4" />
                   Ping it
                 </>
               )}
             </button>
           </div>
 
-          {/* Examples + rate limit */}
+          {/* Examples + limit */}
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs text-white/35">Try:</span>
+            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
+              Try
+            </span>
             {EXAMPLES.map((ex) => (
               <button
                 key={ex}
                 onClick={() => setTarget(ex)}
-                className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-xs text-white/50 transition hover:border-forest/40 hover:text-forest-bright"
+                className="rounded-full border border-line bg-white/[0.04] px-3 py-1 font-mono text-[11px] text-ink-soft transition hover:border-forest/40 hover:text-forest"
               >
                 {ex}
               </button>
             ))}
-            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-[11px] text-white/45">
-              <GaugeIcon />
+            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-3 py-1 font-mono text-[10.5px] text-ink-muted">
+              <Gauge className="h-3.5 w-3.5 text-forest" />
               60 requests / minute, that's the limit
             </span>
           </div>
@@ -239,14 +259,14 @@ export default function LiveDemo() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 onClick={() => setPickerOpen((o) => !o)}
-                className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2 text-sm font-medium text-white transition hover:border-forest/40 hover:text-forest-bright"
+                aria-expanded={pickerOpen}
+                className="inline-flex items-center gap-2 rounded-full border border-line bg-white/[0.04] px-4 py-2 text-[13px] font-medium text-ink transition hover:border-forest/40 hover:text-forest"
               >
+                <Search className="h-3.5 w-3.5" />
                 {pickerOpen ? "Hide the list" : "Pick your probes"}
                 <span
-                  className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold ${
-                    atLimit
-                      ? "bg-amber-400/15 text-amber-300"
-                      : "bg-forest/15 text-forest-bright"
+                  className={`rounded-full px-2 py-0.5 font-mono text-[10.5px] font-semibold ${
+                    atLimit ? "bg-amber-400/15 text-amber-300" : "bg-forest/15 text-forest"
                   }`}
                 >
                   {selected.length}/{MAX_PROBES}
@@ -255,14 +275,13 @@ export default function LiveDemo() {
               {selected.length > 0 && (
                 <button
                   onClick={() => setSelected([])}
-                  className="font-mono text-xs text-white/40 transition hover:text-white"
+                  className="font-mono text-[11px] text-ink-muted transition hover:text-ink"
                 >
                   Clear selection
                 </button>
               )}
             </div>
 
-            {/* Selected chips */}
             {selected.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {selected.map((id) => {
@@ -270,18 +289,16 @@ export default function LiveDemo() {
                   return (
                     <span
                       key={id}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-forest/40 bg-forest/10 py-1 pl-2.5 pr-1.5 text-xs text-forest-bright"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-forest/30 bg-forest/10 py-1 pl-2.5 pr-1.5 text-[12px] text-forest"
                     >
                       <span className="leading-none">{s ? flagFor(s.country) : "🌐"}</span>
                       {s ? `${s.city}, ${s.country}` : `#${id}`}
                       <button
                         onClick={() => toggle(id)}
                         aria-label={`Remove ${s?.city ?? id}`}
-                        className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full text-forest-bright/60 transition hover:bg-forest/25 hover:text-forest-bright"
+                        className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full text-forest/60 transition hover:bg-forest/15 hover:text-forest"
                       >
-                        <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="3.5">
-                          <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-                        </svg>
+                        <X className="h-2.5 w-2.5" />
                       </button>
                     </span>
                   );
@@ -289,26 +306,26 @@ export default function LiveDemo() {
               </div>
             )}
 
-            {/* Collapsible probe list */}
             {pickerOpen && (
-              <div className="mt-3 overflow-hidden rounded-xl border border-white/10 bg-black/60">
-                <div className="border-b border-white/10 p-3">
+              <div className="mt-3 overflow-hidden rounded-2xl border border-line bg-surface">
+                <div className="border-b border-line p-3">
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="City, country or provider…"
                     spellCheck={false}
-                    className="w-full rounded-lg border border-white/10 bg-black/60 px-3 py-2 font-mono text-xs text-white placeholder:text-white/25 outline-none focus:border-forest/60"
+                    aria-label="Filter probes"
+                    className="field h-10 font-mono !text-[12px]"
                   />
                 </div>
 
                 <div className="max-h-72 overflow-y-auto">
                   {loadingServers && (
-                    <div className="space-y-px p-2">
+                    <div className="space-y-1 p-2">
                       {Array.from({ length: 6 }).map((_, i) => (
                         <div
                           key={i}
-                          className="h-10 animate-pulse rounded-lg bg-white/[0.03]"
+                          className="h-11 animate-pulse rounded-xl bg-white/[0.04]"
                           style={{ opacity: 1 - i * 0.12 }}
                         />
                       ))}
@@ -316,7 +333,7 @@ export default function LiveDemo() {
                   )}
 
                   {serversError && !loadingServers && (
-                    <p className="p-4 font-mono text-xs text-rose-300">{serversError}</p>
+                    <p className="p-4 font-mono text-[12px] text-rose-300">{serversError}</p>
                   )}
 
                   {servers && !loadingServers && (
@@ -330,37 +347,33 @@ export default function LiveDemo() {
                             onClick={() => toggle(s.id)}
                             disabled={disabled}
                             title={disabled ? "Ten probes max per test" : undefined}
-                            className={`flex w-full items-center gap-3 border-b border-white/[0.04] px-4 py-2.5 text-left transition last:border-b-0 ${
+                            className={`flex w-full items-center gap-3 border-b border-line/60 px-4 py-2.5 text-left transition last:border-b-0 ${
                               isSel ? "bg-forest/10" : "hover:bg-white/[0.04]"
-                            } ${disabled ? "cursor-not-allowed opacity-35" : ""}`}
+                            } ${disabled ? "cursor-not-allowed opacity-40" : ""}`}
                           >
-                            <span className="w-6 text-center text-base leading-none">
+                            <span className="w-5 text-center text-[15px] leading-none">
                               {flagFor(s.country)}
                             </span>
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm text-white/90">
+                              <span className="block truncate text-[13px] text-ink">
                                 {s.city}, {s.country}
                               </span>
-                              <span className="block truncate font-mono text-[10px] text-white/35">
+                              <span className="block truncate font-mono text-[10px] text-ink-muted">
                                 {s.provider}
                               </span>
                             </span>
                             <span
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-                                isSel
-                                  ? "border-forest bg-forest text-black"
-                                  : "border-white/20 text-transparent"
+                              className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border ${
+                                isSel ? "border-forest bg-forest text-[#0B100D]" : "border-line"
                               }`}
                             >
-                              <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="3.5">
-                                <path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
-                              </svg>
+                              {isSel && <Check className="h-3 w-3" />}
                             </span>
                           </button>
                         );
                       })}
                       {filtered.length === 0 && (
-                        <p className="p-4 text-center font-mono text-xs text-white/35">
+                        <p className="p-5 text-center font-mono text-[12px] text-ink-muted">
                           Nothing matches “{query}”.
                         </p>
                       )}
@@ -368,7 +381,7 @@ export default function LiveDemo() {
                   )}
                 </div>
 
-                <div className="flex items-center justify-between border-t border-white/10 px-4 py-2 font-mono text-[10px] text-white/35">
+                <div className="flex items-center justify-between border-t border-line bg-black/20 px-4 py-2 font-mono text-[10px] text-ink-muted">
                   <span>
                     {servers ? `${filtered.length} of ${servers.length} probes` : "Loading…"}
                   </span>
@@ -381,22 +394,15 @@ export default function LiveDemo() {
           </div>
 
           {/* Results */}
-          <div className="mt-6">
-            {state.status === "idle" && (
-              <div className="rounded-xl border border-dashed border-white/10 bg-black/40 p-8 text-center">
-                <SignalRadar />
-                <p className="mt-4 font-mono text-sm text-white/40">
-                  Pick your probes, type a target, hit the button.
-                </p>
-              </div>
-            )}
+          <div className="mt-5">
+            {state.status === "idle" && <EmptyState />}
 
             {loading && (
               <div className="space-y-2">
                 {Array.from({ length: Math.max(selected.length, 3) }).map((_, i) => (
                   <div
                     key={i}
-                    className="h-[54px] animate-pulse rounded-xl border border-white/5 bg-white/[0.02]"
+                    className="h-[54px] animate-pulse rounded-xl border border-line bg-white/[0.03]"
                     style={{ animationDelay: `${i * 90}ms`, opacity: 1 - i * 0.12 }}
                   />
                 ))}
@@ -404,7 +410,7 @@ export default function LiveDemo() {
             )}
 
             {state.status === "error" && (
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-5 font-mono text-sm text-rose-300">
+              <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-5 font-mono text-[12.5px] text-rose-300">
                 {state.message}
               </div>
             )}
@@ -412,17 +418,21 @@ export default function LiveDemo() {
             {state.status === "done" && (
               <div className="fade-up">
                 {stats && (
-                  <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    <StatChip label="Global avg" value={formatMs(stats.avg)} tone="text-forest-bright" />
-                    <StatChip label="Best" value={formatMs(stats.best)} tone="text-white" />
+                  <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <StatChip
+                      label="Global avg"
+                      value={formatMs(stats.avg)}
+                      tone="text-forest"
+                    />
+                    <StatChip label="Best" value={formatMs(stats.best)} />
                     <StatChip label="Worst" value={formatMs(stats.worst)} tone="text-amber-300" />
-                    <StatChip label="Probes" value={String(stats.probes)} tone="text-white/70" />
+                    <StatChip label="Probes" value={String(stats.probes)} tone="text-ink-soft" />
                   </div>
                 )}
 
                 <ul className="space-y-2">
                   {state.run.points.map((p, i) => (
-                    <Row key={`${p.location}-${i}`} p={p} />
+                    <Row key={`${p.location}-${i}`} p={p} index={i} />
                   ))}
                 </ul>
               </div>
@@ -431,30 +441,5 @@ export default function LiveDemo() {
         </div>
       </div>
     </section>
-  );
-}
-
-function ZapIcon() {
-  return (
-    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M13 2 4.5 13.5H11l-1 8.5L18.5 10.5H12L13 2z" />
-    </svg>
-  );
-}
-
-function GaugeIcon() {
-  return (
-    <svg
-      className="h-3.5 w-3.5 text-forest-bright"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-    >
-      <path d="M12 15a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
-      <path d="m13.4 11.6 3.1-3.1" />
-      <path d="M20.3 13a8.5 8.5 0 1 0-16.6 0" />
-    </svg>
   );
 }

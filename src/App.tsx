@@ -1,8 +1,17 @@
 import { useEffect, useState, type ReactNode } from "react";
+import {
+  Activity,
+  ArrowRight,
+  Code2,
+  Gauge,
+  Globe2,
+  Route,
+  ShieldCheck,
+  Tag,
+  Zap,
+} from "lucide-react";
 import LiveDemo from "./components/LiveDemo";
-import Starfield from "./components/Starfield";
-import TerminalWindow from "./components/TerminalWindow";
-import { API_BASE, loadProbeServers, flagFor, type PingServer } from "./lib/api";
+import { API_BASE, flagFor, loadProbeServers, type PingServer } from "./lib/api";
 
 const NAV_LINKS = [
   { href: "#demo", label: "Live demo" },
@@ -22,221 +31,228 @@ export default function App() {
   }, []);
 
   return (
-    <div id="top" className="relative min-h-screen overflow-x-clip bg-black font-light text-white">
-      {/* Navbar */}
+    <div id="top" className="min-h-screen overflow-x-clip bg-paper text-ink">
       <header
-        className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 ${
-          scrolled ? "border-b border-white/[0.06] bg-black/85 backdrop-blur-md" : ""
+        className={`sticky top-0 z-40 transition duration-300 ${
+          scrolled ? "border-b border-line bg-paper/85 backdrop-blur-md" : "bg-transparent"
         }`}
       >
-        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <nav className="mx-auto flex h-[68px] max-w-6xl items-center justify-between px-5 sm:px-8">
           <a href="#top" className="flex items-center gap-2.5">
             <img src="/favicon.svg" alt="" className="h-7 w-7" />
-            <span className="text-lg font-semibold tracking-tight">
-              pingify<span className="text-forest-bright">.api</span>
+            <span className="font-display text-[17px] font-semibold tracking-tight">
+              pingify<span className="text-forest">.api</span>
             </span>
           </a>
-          <div className="hidden items-center gap-7 md:flex">
+
+          <div className="hidden items-center gap-1 md:flex">
             {NAV_LINKS.map((l) => (
               <a
                 key={l.href}
                 href={l.href}
-                className="text-sm text-white/60 transition hover:text-white"
+                className="rounded-full px-3.5 py-2 text-sm text-ink-soft transition hover:bg-white/5 hover:text-ink"
               >
                 {l.label}
               </a>
             ))}
           </div>
-          <a
-            href="#demo"
-            className="rounded-lg border border-forest/40 bg-forest/10 px-4 py-2 text-sm font-medium text-forest-bright transition hover:bg-forest/20"
-          >
-            Get started
+
+          <a href="#demo" className="btn-primary h-10 px-4 text-[13px]">
+            Try it free
+            <ArrowRight className="h-4 w-4" />
           </a>
         </nav>
       </header>
 
       {/* Hero */}
-      <section className="relative overflow-hidden px-4 pb-24 pt-32 sm:px-6 sm:pt-40">
-        <Starfield stars={80} shooting={3} />
-        {/* fade to black so later sections sit on pure black, like freebuff.ai */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-black" />
+      <section className="relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 -top-64 h-[720px] bg-[radial-gradient(50%_50%_at_50%_35%,rgba(76,167,113,0.16),transparent_70%)]"
+        />
 
-        <div className="relative mx-auto max-w-6xl">
-          <div className="grid items-center gap-14 lg:grid-cols-2">
-            <div>
-              <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
-                Ping any host,
-                <br />
-                from <span className="text-forest-bright">everywhere</span> on Earth.
-              </h1>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/60">
-                Pingify pings any IP or domain from probe servers around the world. Send one GET
-                request, get JSON back.{" "}
-                <span className="text-white">No key, nothing to install.</span>
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <a
-                  href="#demo"
-                  className="inline-flex h-12 items-center gap-2 rounded-xl bg-forest px-6 font-semibold text-black transition hover:brightness-110 active:scale-[0.98]"
-                >
-                  <ZapIcon className="h-4 w-4" />
-                  Try the live demo
-                </a>
-                <a
-                  href="#api"
-                  className="inline-flex h-12 items-center rounded-xl border border-white/15 px-6 font-medium text-white transition hover:border-forest/50 hover:text-forest-bright"
-                >
-                  Read the docs
-                </a>
-              </div>
-              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs text-white/45">
-                <span className="flex items-center gap-1.5">
-                  <CheckIcon /> It stays free
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CheckIcon /> One GET request
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CheckIcon /> JSON back
-                </span>
-              </div>
+        <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-16 sm:px-8 sm:pt-20">
+          <div className="mx-auto max-w-3xl text-center">
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[12px] font-medium text-ink-soft">
+              <span className="h-1.5 w-1.5 rounded-full bg-forest pulse-dot" />
+              Community probe network · no API key
+            </span>
+
+            <h1 className="mt-7 text-[40px] font-semibold leading-[1.04] sm:text-[64px]">
+              Ping any host,
+              <br />
+              from <span className="text-forest">everywhere</span> on Earth.
+            </h1>
+
+            <p className="mx-auto mt-6 max-w-xl text-[17px] leading-relaxed text-ink-soft">
+              Pingify pings any IP or domain from probe servers around the world. Send one GET
+              request, get clean JSON back. No key, nothing to install.
+            </p>
+
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <a href="#demo" className="btn-primary h-12 px-6 text-[15px]">
+                <Zap className="h-4 w-4" />
+                Try the live demo
+              </a>
+              <a href="#api" className="btn-ghost h-12 px-6 text-[15px]">
+                Read the docs
+              </a>
             </div>
 
-            {/* Terminal mockup */}
-            <div className="hidden justify-center lg:flex">
-              <HeroTerminal />
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
+              <span>Free forever</span>
+              <span className="h-1 w-1 rounded-full bg-line" />
+              <span>One GET request</span>
+              <span className="h-1 w-1 rounded-full bg-line" />
+              <span>JSON back</span>
             </div>
           </div>
+
+          <HeroPreview />
         </div>
       </section>
 
       <LiveDemo />
 
       {/* Features */}
-      <Section id="features" label="Why Pingify" title="Nothing fancy. It pings, from everywhere.">
+      <Section
+        id="features"
+        label="Why Pingify"
+        title="Nothing fancy. It pings, from everywhere."
+        intro="No dashboard to learn, no SDK to install. The API does one thing and does it fast."
+      >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f) => (
             <div
               key={f.title}
-              className="fb-card group p-6 transition duration-300 hover:-translate-y-1 hover:border-forest/30"
+              className="card group p-6 transition duration-300 hover:-translate-y-0.5 hover:border-forest/25 hover:shadow-lift"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-forest/25 bg-forest/10 text-forest-bright">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-forest/10 text-forest transition group-hover:bg-forest group-hover:text-white">
                 {f.icon}
               </div>
-              <h3 className="mt-4 text-lg font-semibold">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-white/55">{f.text}</p>
+              <h3 className="mt-5 text-[17px] font-semibold">{f.title}</h3>
+              <p className="mt-2 text-[14px] leading-relaxed text-ink-soft">{f.text}</p>
             </div>
           ))}
         </div>
       </Section>
 
       {/* API docs */}
-      <Section id="api" label="API reference" title="One endpoint. That's it.">
-        <p className="-mt-6 mb-8 max-w-2xl text-white/60">
-          Every request is a plain <code className="font-mono text-forest-bright">GET</code>. Give
-          it a hostname or an IPv4 address, read the JSON. That's the whole integration.
-        </p>
-        <div className="fb-panel overflow-hidden">
-          <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
+      <Section
+        id="api"
+        label="API reference"
+        title="One endpoint. That's it."
+        intro="Every request is a plain GET. Give it a hostname or an IPv4 address, read the JSON. That's the whole integration."
+      >
+        <div className="panel overflow-hidden">
+          <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5 sm:px-6">
             <div className="flex items-center gap-3">
-              <span className="rounded-md bg-forest/15 px-2 py-0.5 font-mono text-xs font-bold text-forest-bright">
+              <span className="rounded-md bg-forest/10 px-2 py-0.5 font-mono text-[11px] font-bold text-forest">
                 GET
               </span>
-              <code className="font-mono text-sm">{API_BASE}/</code>
+              <code className="truncate font-mono text-[13px] text-ink">{API_BASE}/</code>
             </div>
-            <span className="hidden font-mono text-xs text-white/35 sm:block">application/json</span>
+            <span className="hidden font-mono text-[11px] text-ink-muted sm:block">
+              application/json
+            </span>
           </div>
-          <div className="space-y-4 p-5 sm:p-6">
+
+          <div className="space-y-5 p-5 sm:p-6">
             <div>
-              <p className="mb-2 font-mono text-[11px] uppercase tracking-wider text-white/40">
+              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">
                 Request
               </p>
-              <Pre>
-                {`curl "${API_BASE}/?server=13&url=one.one.one.one"`}
-              </Pre>
+              <Code>{`curl "${API_BASE}/?server=13&url=one.one.one.one"`}</Code>
             </div>
             <div>
-              <p className="mb-2 font-mono text-[11px] uppercase tracking-wider text-white/40">
+              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">
                 Response — 200 OK
               </p>
-              <Pre>
+              <Code>
                 {`{
   "server": { "id": 13, "city": "Frankfurt", "country": "Germany", "provider": "GÉANT" },
   "target_input": "one.one.one.one",
   "resolved_ip": "1.0.0.1",
   "avg_ms": 0.674
 }`}
-              </Pre>
+              </Code>
             </div>
+
             <div className="overflow-x-auto">
-              <p className="mb-2 font-mono text-[11px] uppercase tracking-wider text-white/40">
+              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">
                 Query parameters
               </p>
-              <table className="w-full min-w-[480px] text-left text-sm">
+              <table className="w-full min-w-[520px] text-left text-sm">
                 <thead>
-                  <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-white/40">
-                    <th className="py-2 pr-4 font-medium">Param</th>
-                    <th className="py-2 pr-4 font-medium">Type</th>
-                    <th className="py-2 font-medium">Description</th>
+                  <tr className="border-b border-line text-[10px] uppercase tracking-[0.14em] text-ink-muted">
+                    <th className="py-2.5 pr-4 font-medium">Param</th>
+                    <th className="py-2.5 pr-4 font-medium">Type</th>
+                    <th className="py-2.5 font-medium">Description</th>
                   </tr>
                 </thead>
-                <tbody className="text-white/70">
-                  <tr className="border-b border-white/5">
-                    <td className="py-2.5 pr-4 font-mono text-forest-bright">server</td>
-                    <td className="py-2.5 pr-4 font-mono text-xs text-white/40">int · required</td>
-                    <td className="py-2.5">
+                <tbody className="text-ink-soft">
+                  <tr className="border-b border-line/70">
+                    <td className="py-3 pr-4 font-mono text-[13px] font-medium text-forest">
+                      server
+                    </td>
+                    <td className="py-3 pr-4 font-mono text-[11px] text-ink-muted">
+                      int · required
+                    </td>
+                    <td className="py-3">
                       Probe server id — pick one from{" "}
-                      <code className="font-mono text-xs text-forest-bright">?action=list</code>.
+                      <code className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-ink">
+                        ?action=list
+                      </code>
+                      .
                     </td>
                   </tr>
-                  <tr className="border-b border-white/5">
-                    <td className="py-2.5 pr-4 font-mono text-forest-bright">url</td>
-                    <td className="py-2.5 pr-4 font-mono text-xs text-white/40">string · required</td>
-                    <td className="py-2.5">
+                  <tr className="border-b border-line/70">
+                    <td className="py-3 pr-4 font-mono text-[13px] font-medium text-forest">url</td>
+                    <td className="py-3 pr-4 font-mono text-[11px] text-ink-muted">
+                      string · required
+                    </td>
+                    <td className="py-3">
                       Hostname or IPv4 address to test (e.g.{" "}
-                      <code className="font-mono text-xs">1.1.1.1</code>).
+                      <code className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-ink">
+                        1.1.1.1
+                      </code>
+                      ).
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-4 font-mono text-forest-bright">action</td>
-                    <td className="py-2.5 pr-4 font-mono text-xs text-white/40">
+                    <td className="py-3 pr-4 font-mono text-[13px] font-medium text-forest">
+                      action
+                    </td>
+                    <td className="py-3 pr-4 font-mono text-[11px] text-ink-muted">
                       string · optional
                     </td>
-                    <td className="py-2.5">
-                      <code className="font-mono text-xs text-forest-bright">list</code> returns the
-                      full probe server directory as plain text.
+                    <td className="py-3">
+                      <code className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-forest-bright">
+                        list
+                      </code>{" "}
+                      returns the full probe server directory as plain text.
                     </td>
                   </tr>
                 </tbody>
               </table>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-sm text-white/60">
-              <span className="font-semibold text-white">Errors —</span> the API answers with plain
+
+            <div className="rounded-2xl border border-line bg-white/[0.03] p-4 text-[13.5px] leading-relaxed text-ink-soft">
+              <span className="font-semibold text-ink">Errors —</span> the API answers with plain
               text instead of JSON when something is wrong:{" "}
-              <code className="font-mono text-xs text-white/70">Unknown server: 999</code> for a bad
+              <code className="font-mono text-[12px] text-ink">Unknown server: 999</code> for a bad
               probe id, or{" "}
-              <code className="font-mono text-xs text-white/70">
+              <code className="font-mono text-[12px] text-ink">
                 DNS error: Cannot resolve: xyz
               </code>{" "}
               for an unresolvable target. Check whether the body starts with{" "}
-              <code className="font-mono text-xs text-white/70">{"{"}</code> before parsing.
+              <code className="font-mono text-[12px] text-ink">{"{"}</code> before parsing.
             </div>
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] p-4 text-sm text-white/60">
-              <svg
-                className="h-4 w-4 shrink-0 text-amber-300"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              >
-                <path d="M12 15a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
-                <path d="m13.4 11.6 3.1-3.1" />
-                <path d="M20.3 13a8.5 8.5 0 1 0-16.6 0" />
-              </svg>
+
+            <div className="flex flex-wrap items-start gap-2.5 rounded-2xl border border-amber-400/25 bg-amber-400/[0.07] p-4 text-[13.5px] leading-relaxed text-ink-soft">
+              <Gauge className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
               <span>
-                <span className="font-semibold text-amber-200">Fair use —</span> the API answers up
+                <span className="font-semibold text-amber-300">Fair use —</span> the API answers up
                 to <span className="font-mono text-amber-200">60 requests per minute</span>. A test
                 with 10 probes uses 10 of them, so go easy on the automation.
               </span>
@@ -246,51 +262,59 @@ export default function App() {
       </Section>
 
       {/* Network */}
-      <Section id="network" label="The network" title="A probe almost everywhere">
+      <Section
+        id="network"
+        label="The network"
+        title="A probe almost everywhere"
+        intro="Research backbones and global carriers, listed live from the API."
+      >
         <NetworkSection />
       </Section>
 
       {/* CTA */}
-      <section className="relative px-4 py-24 sm:px-6">
-        <div className="mx-auto max-w-4xl">
-          <div className="fb-panel relative overflow-hidden p-10 text-center sm:p-14">
-            <Starfield stars={40} shooting={1} />
-            <div className="absolute inset-x-0 top-0 h-px trace-line" />
-            <h2 className="relative text-3xl font-semibold sm:text-4xl">
+      <section className="px-5 pb-20 pt-4 sm:px-8">
+        <div className="mx-auto max-w-6xl">
+          <div className="relative overflow-hidden rounded-[28px] border border-forest/25 bg-[#10281A] px-6 py-14 text-center text-ink sm:px-12 sm:py-16">
+            <div aria-hidden="true" className="dot-grid absolute inset-0 opacity-20" />
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-40 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(255,255,255,0.22),transparent_70%)]"
+            />
+            <h2 className="relative text-[30px] font-semibold leading-tight sm:text-[40px]">
               Your first ping is one curl away
             </h2>
-            <p className="relative mx-auto mt-4 max-w-lg text-white/60">
-              No dashboard to configure, no key to rotate, no billing alert at 3am. Just a URL
-              that answers with the number you were looking for.
+            <p className="relative mx-auto mt-4 max-w-lg text-[15px] leading-relaxed text-ink-soft">
+              No dashboard to configure, no key to rotate, no billing alert at 3am. Just a URL that
+              answers with the number you were looking for.
             </p>
             <a
               href="#demo"
-              className="relative mt-8 inline-flex h-12 items-center rounded-xl bg-forest px-7 font-semibold text-black transition hover:brightness-110 active:scale-[0.98]"
+              className="btn relative mt-8 h-12 bg-forest px-6 text-[15px] font-semibold text-[#0B100D] transition hover:bg-forest-bright"
             >
               Try it in the demo
+              <ArrowRight className="h-4 w-4" />
             </a>
           </div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="relative border-t border-white/[0.06] px-4 py-10 sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">
+      <footer className="border-t border-line px-5 py-10 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-5 sm:flex-row">
           <div className="flex items-center gap-2.5">
             <img src="/favicon.svg" alt="" className="h-6 w-6" />
             <span className="text-sm font-semibold">pingify.api</span>
           </div>
-          <p className="text-center font-mono text-xs text-white/35">
+          <p className="text-center font-mono text-[11px] text-ink-muted">
             Run on a community probe network · Made for the open internet
           </p>
-          <div className="flex gap-5 text-xs text-white/45">
-            <a href="#demo" className="transition hover:text-white">
+          <div className="flex gap-6 text-[13px] text-ink-soft">
+            <a href="#demo" className="transition hover:text-ink">
               Demo
             </a>
-            <a href="#api" className="transition hover:text-white">
+            <a href="#api" className="transition hover:text-ink">
               Docs
             </a>
-            <a href="#network" className="transition hover:text-white">
+            <a href="#network" className="transition hover:text-ink">
               Network
             </a>
           </div>
@@ -300,87 +324,136 @@ export default function App() {
   );
 }
 
-/* ---------- Sections ---------- */
+/* ---------- Layout ---------- */
 
 function Section({
   id,
   label,
   title,
+  intro,
   children,
 }: {
   id: string;
   label: string;
   title: string;
+  intro?: string;
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="relative scroll-mt-20 px-4 py-20 sm:px-6">
+    <section id={id} className="scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-6xl">
-        <p className="section-label">{label}</p>
-        <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h2>
+        <p className="eyebrow">{label}</p>
+        <h2 className="mt-3 max-w-2xl text-[30px] leading-[1.1] sm:text-[40px]">{title}</h2>
+        {intro && (
+          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-soft">{intro}</p>
+        )}
         <div className="mt-10">{children}</div>
       </div>
     </section>
   );
 }
 
-function Pre({ children }: { children: string }) {
+function Code({ children }: { children: string }) {
   return (
-    <pre className="overflow-x-auto rounded-xl border border-white/10 bg-black/70 p-4 font-mono text-xs leading-relaxed text-white/75">
-      {children}
-    </pre>
+    <div className="overflow-hidden rounded-2xl border border-line bg-[#080B09]">
+      <div className="flex items-center gap-1.5 border-b border-white/[0.06] px-4 py-2.5">
+        <span className="h-2 w-2 rounded-full bg-white/15" />
+        <span className="h-2 w-2 rounded-full bg-white/15" />
+        <span className="h-2 w-2 rounded-full bg-white/15" />
+        <span className="ml-2 font-mono text-[10px] text-white/35">pingify — terminal</span>
+      </div>
+      <pre className="overflow-x-auto p-4 font-mono text-[12px] leading-relaxed text-[#C6D2C9]">
+        {children}
+      </pre>
+    </div>
   );
 }
 
-/* ---------- Hero terminal mockup ---------- */
+/* ---------- Hero product preview ---------- */
 
-const TERMINAL_LINES: Array<{ text: string; tone: "cmd" | "out" | "dim" | "ok" }> = [
-  { text: "$ curl \"https://pingify.creatif-france.workers.dev/?server=13&url=one.one.one.one\"", tone: "cmd" },
-  { text: "{", tone: "out" },
-  { text: '  "server": { "id": 13, "city": "Frankfurt", "country": "Germany" },', tone: "out" },
-  { text: '  "target_input": "one.one.one.one",', tone: "out" },
-  { text: '  "resolved_ip": "1.0.0.1",', tone: "out" },
-  { text: '  "avg_ms": 0.674', tone: "ok" },
-  { text: "}", tone: "out" },
-  { text: "# one plain GET. no key. no signup. no cost.", tone: "dim" },
+const PREVIEW_ROWS: Array<{
+  city: string;
+  country: string;
+  provider: string;
+  ms: string;
+  width: number;
+}> = [
+  { city: "Frankfurt", country: "Germany", provider: "GÉANT", ms: "8.2 ms", width: 14 },
+  { city: "Amsterdam", country: "Netherlands", provider: "AMS-IX", ms: "12.6 ms", width: 20 },
+  { city: "London", country: "United Kingdom", provider: "GÉANT", ms: "19.4 ms", width: 27 },
+  { city: "Ashburn", country: "United States", provider: "GCore", ms: "84.1 ms", width: 58 },
+  { city: "Singapore", country: "Singapore", provider: "GCore", ms: "168 ms", width: 78 },
 ];
 
-function HeroTerminal() {
+function HeroPreview() {
   return (
-    <TerminalWindow title="pingify — zsh" className="w-full max-w-xl terminal-glow">
-      <div className="space-y-1.5 p-5">
-        {TERMINAL_LINES.map((l, i) => (
-          <p
-            key={i}
-            className={
-              l.tone === "cmd"
-                ? "break-all text-white"
-                : l.tone === "ok"
-                  ? "text-forest-bright"
-                  : l.tone === "dim"
-                    ? "text-white/35"
-                    : "break-all text-white/70"
-            }
-          >
-            {l.text}
-          </p>
-        ))}
-        <p className="text-white">
-          <span className="text-forest-bright">›</span>
-          <span className="caret-blink ml-1 inline-block h-4 w-2 translate-y-0.5 bg-forest-bright" />
-        </p>
+    <div className="relative mx-auto mt-14 max-w-3xl sm:mt-16">
+      <div
+        aria-hidden="true"
+        className="absolute -inset-x-6 bottom-4 top-10 rounded-[36px] bg-forest/10 blur-2xl"
+      />
+      <div className="relative rounded-[26px] border border-line bg-surface p-2 shadow-panel">
+        <div className="rounded-[20px] bg-white/[0.02] p-4 sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex h-11 flex-1 items-center gap-2.5 rounded-xl border border-line bg-surface2 px-3.5">
+              <Globe2 className="h-4 w-4 shrink-0 text-ink-muted" />
+              <span className="truncate font-mono text-[13px] text-ink">cloudflare.com</span>
+            </div>
+            <span className="btn-primary h-11 px-5 text-[13px]">
+              <Zap className="h-3.5 w-3.5" />
+              Ping
+            </span>
+          </div>
+
+          <div className="mt-4 space-y-1.5">
+            {PREVIEW_ROWS.map((r, i) => (
+              <div
+                key={r.city}
+                className="flex items-center gap-3 rounded-xl bg-surface2 px-3.5 py-2.5 ring-1 ring-line/70"
+              >
+                <span className="w-5 text-center text-[15px] leading-none">
+                  {flagFor(r.country)}
+                </span>
+                <div className="w-[136px] shrink-0 sm:w-[184px]">
+                  <p className="truncate text-[13px] font-medium text-ink">{r.city}</p>
+                  <p className="truncate font-mono text-[10px] text-ink-muted">{r.provider}</p>
+                </div>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+                  <div
+                    className="bar-grow h-full rounded-full bg-forest-bright"
+                    style={{ width: `${r.width}%`, animationDelay: `${120 + i * 90}ms` }}
+                  />
+                </div>
+                <span className="w-[62px] shrink-0 text-right font-mono text-[11px] font-medium text-ink-soft">
+                  {r.ms}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-forest/10 px-3.5 py-2.5 font-mono text-[11px] text-forest">
+            <span>global avg 58.5 ms</span>
+            <span className="h-3 w-px bg-forest/20" />
+            <span>best 8.2 ms</span>
+            <span className="h-3 w-px bg-forest/20" />
+            <span>5 probes</span>
+            <span className="ml-auto hidden items-center gap-1.5 text-ink-muted sm:flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-forest" />
+              live result
+            </span>
+          </div>
+        </div>
       </div>
-    </TerminalWindow>
+    </div>
   );
 }
 
-/* ---------- Network section ---------- */
+/* ---------- Network ---------- */
 
 function NetworkSection() {
   const [servers, setServers] = useState<PingServer[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Auto-load via the shared cache — one request for the whole page.
   useEffect(() => {
     let cancelled = false;
     loadProbeServers()
@@ -401,26 +474,20 @@ function NetworkSection() {
   return (
     <div>
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="fb-card p-6 text-center">
-          <p className="font-mono text-4xl font-bold text-forest-bright">
-            {servers ? servers.length : "—"}
-          </p>
-          <p className="mt-1 text-sm text-white/50">probe servers</p>
-        </div>
-        <div className="fb-card p-6 text-center">
-          <p className="font-mono text-4xl font-bold text-forest-bright">
-            {countries || "—"}
-          </p>
-          <p className="mt-1 text-sm text-white/50">countries &amp; territories</p>
-        </div>
-        <div className="fb-card p-6 text-center">
-          <p className="font-mono text-4xl font-bold">{providers || "—"}</p>
-          <p className="mt-1 text-sm text-white/50">backbone networks</p>
-        </div>
+        {[
+          { value: servers ? String(servers.length) : "—", label: "probe servers" },
+          { value: countries ? String(countries) : "—", label: "countries & territories" },
+          { value: providers ? String(providers) : "—", label: "backbone networks" },
+        ].map((s) => (
+          <div key={s.label} className="card px-6 py-7">
+            <p className="font-mono text-[34px] font-semibold leading-none text-ink">{s.value}</p>
+            <p className="mt-2.5 text-[13px] text-ink-soft">{s.label}</p>
+          </div>
+        ))}
       </div>
 
       {error && (
-        <p className="mt-8 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 font-mono text-sm text-rose-300">
+        <p className="mt-6 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 font-mono text-[12px] text-rose-300">
           {error}
         </p>
       )}
@@ -434,15 +501,13 @@ function ServerTable({ servers }: { servers: PingServer[] }) {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const filtered = q
-    ? servers.filter((s) =>
-        `${s.city} ${s.country} ${s.provider}`.toLowerCase().includes(q),
-      )
+    ? servers.filter((s) => `${s.city} ${s.country} ${s.provider}`.toLowerCase().includes(q))
     : servers;
 
   return (
-    <div className="mt-6 fb-panel overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
-        <p className="font-mono text-xs uppercase tracking-wider text-white/40">
+    <div className="panel mt-4 overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
           Probe directory — {filtered.length} of {servers.length}
         </p>
         <input
@@ -450,28 +515,31 @@ function ServerTable({ servers }: { servers: PingServer[] }) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="City, country or provider…"
           spellCheck={false}
-          className="w-64 rounded-lg border border-white/10 bg-black/60 px-3 py-1.5 font-mono text-xs text-white placeholder:text-white/25 outline-none focus:border-forest/60"
+          className="field h-9 w-60 !text-[12px]"
         />
       </div>
       <div className="max-h-[420px] overflow-y-auto">
         <table className="w-full text-left text-sm">
           <tbody>
             {filtered.map((s) => (
-              <tr key={s.id} className="border-b border-white/5 transition hover:bg-white/[0.03]">
-                <td className="py-2.5 pl-5 pr-4 font-mono text-xs text-white/35">{s.id}</td>
-                <td className="py-2.5 pr-4">
+              <tr
+                key={s.id}
+                className="border-b border-line/60 transition last:border-0 hover:bg-white/[0.03]"
+              >
+                <td className="w-12 py-3 pl-5 pr-3 font-mono text-[11px] text-ink-muted">{s.id}</td>
+                <td className="py-3 pr-4 text-[14px]">
                   <span className="mr-2">{flagFor(s.country)}</span>
-                  <span className="text-white/85">{s.city}</span>
-                  <span className="text-white/40">, {s.country}</span>
+                  <span className="font-medium text-ink">{s.city}</span>
+                  <span className="text-ink-muted">, {s.country}</span>
                 </td>
-                <td className="py-2.5 pr-5 text-right font-mono text-xs text-white/45">
+                <td className="py-3 pr-5 text-right font-mono text-[11px] text-ink-muted">
                   {s.provider}
                 </td>
               </tr>
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={3} className="px-5 py-8 text-center font-mono text-sm text-white/35">
+                <td colSpan={3} className="px-5 py-10 text-center font-mono text-[12px] text-ink-muted">
                   Nothing matches “{query}”.
                 </td>
               </tr>
@@ -489,146 +557,31 @@ const FEATURES: Array<{ title: string; text: string; icon: ReactNode }> = [
   {
     title: "Actually free",
     text: "There's no key to lose and no invoice waiting at the end of the month. Use it for a weekend project or in production. Same deal.",
-    icon: <TagIcon />,
+    icon: <Tag className="h-[18px] w-[18px]" />,
   },
   {
     title: "Plain HTTP GET",
     text: "If you can call fetch, you already know how to use it. One endpoint, two query parameters. That's the whole API.",
-    icon: <CodeIcon />,
+    icon: <Code2 className="h-[18px] w-[18px]" />,
   },
   {
     title: "Real ICMP pings",
     text: "Probes send real ICMP echo requests, not TCP handshakes or browser timing tricks. What you measure is what your users feel.",
-    icon: <PulseIcon />,
+    icon: <Activity className="h-[18px] w-[18px]" />,
   },
   {
     title: "Probes on real networks",
     text: "The probes run on research backbones like GÉANT and on global carriers, from Paris to Tokyo to São Paulo.",
-    icon: <GlobeIcon />,
+    icon: <Globe2 className="h-[18px] w-[18px]" />,
   },
   {
     title: "DNS resolution included",
-    text: "Every answer includes the IP the probe actually resolved, so you can check geo-routing, CDN steering or anycast behavior right from the payload.",
-    icon: <ChartIcon />,
+    text: "Every answer includes the IP the probe actually resolved, so you can check geo-routing, CDN steering or anycast behaviour right from the payload.",
+    icon: <Route className="h-[18px] w-[18px]" />,
   },
   {
     title: "Plays well with scripts",
     text: "One curl, one JSON object. Drop it into a cron job, a status page, a CI check, or just run it in your terminal.",
-    icon: <ShieldIcon />,
+    icon: <ShieldCheck className="h-[18px] w-[18px]" />,
   },
 ];
-
-/* ---------- Icons ---------- */
-
-function CheckIcon() {
-  return (
-    <svg
-      className="h-3.5 w-3.5 text-forest-bright"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="3"
-    >
-      <path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function ZapIcon({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-      <path d="M13 2 4.5 13.5H11l-1 8.5L18.5 10.5H12L13 2z" />
-    </svg>
-  );
-}
-
-function TagIcon() {
-  return (
-    <svg
-      className="h-5 w-5"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    >
-      <path
-        d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"
-        strokeLinejoin="round"
-      />
-      <circle cx="7.5" cy="7.5" r="1.5" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-function CodeIcon() {
-  return (
-    <svg
-      className="h-5 w-5"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
-    </svg>
-  );
-}
-
-function PulseIcon() {
-  return (
-    <svg
-      className="h-5 w-5"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M2 12h4l3-9 4 18 3-9h6" />
-    </svg>
-  );
-}
-
-function GlobeIcon() {
-  return (
-    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
-    </svg>
-  );
-}
-
-function ChartIcon() {
-  return (
-    <svg
-      className="h-5 w-5"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-    >
-      <path d="M3 3v18h18" />
-      <path d="M7 15v3M12 10v8M17 6v12" />
-    </svg>
-  );
-}
-
-function ShieldIcon() {
-  return (
-    <svg
-      className="h-5 w-5"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
-    >
-      <path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Z" />
-      <path d="m9 12 2 2 4-4" strokeLinecap="round" />
-    </svg>
-  );
-}

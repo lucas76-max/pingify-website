@@ -68,8 +68,8 @@ page with:
 - **Network section** — live probe directory with search and network stats
 
 Everything runs client-side: the site is 100% frontend and calls the public
-worker API directly from the browser. Design language: pure black, forest-green
-accent, starfield hero and terminal mockups — inspired by freebuff.ai.
+worker API directly from the browser. Design language: dark charcoal surfaces,
+forest-green accent, large type and quiet product cards.
 
 ## Commands
 
